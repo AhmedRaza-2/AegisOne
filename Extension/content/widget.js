@@ -9,6 +9,7 @@
  */
 
 import { VERDICT, MSG } from "../../utils/constants.js";
+import { setSafeHTML, esc } from "../utils/safe-html.js";
 
 const WIDGET_ID = "aegis-widget-v2";
 
@@ -19,7 +20,7 @@ export function createWidget() {
 
   const widget = document.createElement("div");
   widget.id = WIDGET_ID;
-  widget.innerHTML = `
+  setSafeHTML(widget, `
     <div id="aegis-mini-bubble" title="AegisOne — Click to expand">🛡️</div>
     <div id="aegis-widget-main">
       <div id="aegis-header">
@@ -53,7 +54,7 @@ export function createWidget() {
       </div>
       <div id="aegis-resize-handle" title="Drag to Resize"></div>
     </div>
-  `;
+  `);
 
   document.body.appendChild(widget);
   _setupDrag(widget);
@@ -363,7 +364,7 @@ function _showDetailsPanel(widget, score, top_factors, threat_type) {
     `;
   }
 
-  panel.innerHTML = `
+  setSafeHTML(panel, `
     <style>
       @keyframes aegisDetailsDrop {
         from { opacity: 0; transform: translateY(-4px); }
@@ -380,7 +381,7 @@ function _showDetailsPanel(widget, score, top_factors, threat_type) {
     <div style="margin-top:8px;font-size:9px;color:#94a3b8;text-align:center;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
       Click <strong style="color:#a5b4fc;font-weight:800;">✨ Explain AI</strong> for detailed report
     </div>
-  `;
+  `);
 
   if (isNew) {
     const mainBox = document.getElementById("aegis-widget-main");

@@ -137,7 +137,7 @@ def load_all_models():
         try:
             mod = _load_module("aegis_email", str(EMAIL_MODEL_PY))
             model = mod.PhishingDetector()
-            model.load_state_dict(torch.load(str(EMAIL_MODEL_PT), map_location=DEVICE), strict=False)
+            model.load_state_dict(torch.load(str(EMAIL_MODEL_PT), map_location=DEVICE, weights_only=True), strict=False)
             model.to(DEVICE).eval()
             if DEVICE == "cpu":
                 model = torch.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
@@ -153,7 +153,7 @@ def load_all_models():
         try:
             mod = _load_module("aegis_text", str(TEXT_MODEL_PY))
             model = mod.PhishingDetectorText()
-            model.load_state_dict(torch.load(str(TEXT_MODEL_PT), map_location=DEVICE), strict=False)
+            model.load_state_dict(torch.load(str(TEXT_MODEL_PT), map_location=DEVICE, weights_only=True), strict=False)
             model.to(DEVICE).eval()
             if DEVICE == "cpu":
                 model = torch.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
@@ -226,7 +226,7 @@ def load_all_models():
                 nn.ReLU(inplace=True),
                 nn.Linear(128, cfg.NUM_CLASSES),
             )
-            ck = torch.load(str(IMAGE_MODEL_PT), map_location=DEVICE)
+            ck = torch.load(str(IMAGE_MODEL_PT), map_location=DEVICE, weights_only=True)
             model.load_state_dict(ck["model_state"])
             IMAGE_THRESHOLD = ck.get("optimal_threshold", 0.5)
             model.to(DEVICE).eval()
@@ -306,6 +306,7 @@ def load_all_models():
     # ── 6. V2 E-MAIL / TEXT DETECTORS (frozen sentence embeddings + trained head, AIML/embed_head.py) ──
     load_v2_heads()
     load_m1()
+    load_m1_ru()
 
     loaded = [k for k in MODELS if k != "attachment_orch"]
     logger.info("=" * 60)
@@ -329,6 +330,7 @@ def _v2_featurizer(kind: str):
 
 
 M1: dict = {}     # message model M1 (e-mail + SMS + chat, AIML/message): {"net", "tok", "cal"}
+M1_RU: dict = {}  # Roman Urdu / Urdu message model (AIML/message/m1_ru), same network on multilingual-e5-small
 M1_INTENT_TEXT = {
     "urgency": "pressure to act immediately", "credential_request": "asks for a password, PIN or personal details",
     "payment_request": "asks for money or a payment", "secrecy": "asks you to keep it secret",
@@ -369,14 +371,63 @@ def load_m1() -> None:
         M1.clear()
 
 
-def _m1_risk(channel: str, sender: str, subject: str, body: str, history=None, kind: str = "email"):
+def _m1_ru_dir() -> str:
+    return os.environ.get("AEGIS_MESSAGE_RU_MODEL_DIR") or os.path.join(os.path.dirname(__file__), "..", "..", "AIML", "message", "m1_ru")
+
+
+def load_m1_ru() -> None:
+    """Roman Urdu / Urdu text model (same network as M1 on multilingual-e5-small), used only for messages the English
+    filter rejects (AIML/message/english.py). Absent -> those messages are scored by M1 as before."""
+    M1_RU.clear()
+    d = _m1_ru_dir()
+    if os.environ.get("AEGIS_ROMAN_URDU", "1") == "0" or not os.path.exists(os.path.join(d, "calibration.json")):
+        return
+    try:
+        from AIML.message import net as mnet
+        net, tok, cal = mnet.load(d, "cpu")
+        # NOT int8-quantised: measured on the 1,000 real Pakistani SMS, dynamic int8 quantisation dropped this
+        # multilingual model from AUC 0.987 to 0.945 (scams caught 73% -> 62%). The English M1 loses nothing from it
+        # (0.977 vs 0.976 on ScamGuardBench), so only M1 keeps it.
+        net = net.float()
+        M1_RU.update({"net": net.to(DEVICE).eval(), "tok": tok, "cal": cal})
+        logger.info(f"  ✓ Roman Urdu message model loaded (trained {cal.get('trained')})")
+    except Exception as e:
+        logger.error(f"  ✗ Roman Urdu message model failed, M1 scores those messages: {e}")
+        M1_RU.clear()
+
+
+def _message_language(text: str) -> str:
+    """'en' or 'ur' (Roman Urdu, Urdu script or another non-English language) - decides which text model scores it."""
+    from AIML.message.english import is_english
+    return "en" if is_english(text) else "ur"
+
+
+def _pick_message_model(text: str):
+    """(model dict, language) - the Roman Urdu model for non-English text when installed, otherwise M1."""
+    lang = _message_language(text)
+    return (M1_RU, lang) if (lang == "ur" and M1_RU) else (M1, lang)
+
+
+def _independent_channel_cap(text: str, intents: dict | None, prob: float, reasons: list) -> float:
+    """Genuine alerts that point only to a channel the attacker cannot control (the number on the card, the official app)
+    and ask for nothing cannot be used to phish: kept in the low band (AIML/message/safe_patterns.py)."""
+    from AIML.message.safe_patterns import independent_channel_notice
+    ok, why = independent_channel_notice(text, intents)
+    if ok and prob > 0.34:
+        reasons.insert(0, why)
+        return 0.34
+    return prob
+
+
+def _m1_risk(channel: str, sender: str, subject: str, body: str, history=None, kind: str = "email", model: dict | None = None):
     """(risk on the product scale, {intent: probability}) from M1. 0.35 / 0.51 / 0.76 = suspicious / WARN / BLOCK, the
     1%- and 0.1%-false-alarm points of THIS channel's legitimate traffic. An organisation's own retrained v2 head
-    (8.11) is blended in 50/50, so retraining keeps its effect."""
+    (8.11) is blended in 50/50, so retraining keeps its effect. model = M1_RU scores Roman Urdu / Urdu text."""
     from AIML.message import net as mnet, context as mctx
+    m = model or M1
     with torch.inference_mode():
-        lg, ig = M1["net"](**mnet.encode(M1["tok"], [(channel, sender, subject, body, history)], DEVICE, prefix=M1["cal"].get("prefix", "query: ")))
-    cal = M1["cal"]
+        lg, ig = m["net"](**mnet.encode(m["tok"], [(channel, sender, subject, body, history)], DEVICE, prefix=m["cal"].get("prefix", "query: ")))
+    cal = m["cal"]
     p = float(torch.sigmoid((lg[0, 1] - lg[0, 0]).float() / float(cal.get("temperature", 1.0))))
     th = cal["thresholds"].get(channel) or next(iter(cal["thresholds"].values()))
     if channel == "email" and os.environ.get("AEGIS_M1_EMAIL_STRICT", "1") == "1":
@@ -384,6 +435,8 @@ def _m1_risk(channel: str, sender: str, subject: str, body: str, history=None, k
         th = {"suspicious": th["warn"], "warn": th["block"], "block": th["block"] + (1.0 - th["block"]) * 0.5}
     risk = float(np.interp(p, [0.0, th["suspicious"], th["warn"], max(th["block"], th["warn"] + 1e-6), 1.0], [0.0, 0.35, 0.51, 0.76, 1.0]))
     intents = {k: round(float(v), 3) for k, v in zip(mctx.INTENTS, torch.sigmoid(ig[0].float()).tolist())}
+    if m is not M1:
+        return risk, intents     # the English v2 head is not blended into the Roman Urdu model
     if kind in V2_HEADS and (_message_engine() == "ensemble" or getattr(V2_HEADS[kind], "is_org", False)):
         # Blend with the v2 head: always when AEGIS_MESSAGE_ENGINE=ensemble, and by default only for an organisation's own
         # retrained head (so 8.11 keeps its effect while the shipped product scores with ONE text model).
@@ -875,8 +928,10 @@ def _email_scam_signals(subject: str, body: str) -> list:
 def _predict_email_v2(sender: str, subject: str, body: str) -> dict:
     """v2 e-mail detector: frozen sentence embedding + calibrated head, with the high-precision rules as a floor."""
     h = V2_HEADS.get("email")
+    lang = "en"
     if M1:
-        prob, intents = _m1_risk("email", sender, subject, body, kind="email")
+        model, lang = _pick_message_model(f"{subject or ''}\n{body or ''}")
+        prob, intents = _m1_risk("email", sender, subject, body, kind="email", model=model)
         m1_reasons = _m1_reasons(intents)
     else:
         feats = _v2_featurizer("email")(sender, subject, body)
@@ -891,6 +946,8 @@ def _predict_email_v2(sender: str, subject: str, body: str) -> dict:
     if len(scam_signals) >= 3:
         prob = max(prob, 0.76)
     reasons = (m1_reasons if M1 else _v2_explain(h, x[0])) + [s for s in scam_signals]
+    if not scam_signals:
+        prob = _independent_channel_cap(f"{subject or ''}\n{body or ''}", intents, prob, reasons)
     is_phish = prob >= 0.5
     return {
         "prediction": "phishing" if is_phish else "legitimate",
@@ -899,6 +956,7 @@ def _predict_email_v2(sender: str, subject: str, body: str) -> dict:
         "model": "email",
         "model_version": MODELS.get("email", {}).get("active_version") or ("m1" if M1 else h.spec.get("meta", {}).get("version", "email_v2")),
         "engine": (_message_engine() if M1 else "v2"),
+        "language": lang,
         "intents": intents,
         "xai_words": reasons,
         "explanation": (f"AI flagged: {', '.join(reasons[:4])}" if is_phish and reasons
@@ -987,7 +1045,7 @@ def apply_adapter_weights(model_type: str, adapter_path: str, version_tag: str) 
     weights_file = os.path.join(adapter_path, "adapter_weights.pt")
     if os.path.exists(weights_file):
         try:
-            state_dict = torch.load(weights_file, map_location=DEVICE)
+            state_dict = torch.load(weights_file, map_location=DEVICE, weights_only=True)  # never unpickle code from an uploaded package
             MODELS[model_type]["model"].load_state_dict(state_dict, strict=False)
             MODELS[model_type]["active_version"] = version_tag
             MODELS[model_type]["active_adapter_path"] = adapter_path
@@ -1042,16 +1100,22 @@ def _predict_text_v2(text: str) -> dict:
     if fast is not None and fast.get("explanation") in ("Empty text payload", "Standard UI / navigation element"):
         return fast
     h = V2_HEADS.get("text")
+    lang = "en"
     if M1:
-        prob, intents = _m1_risk("sms", "", "", text or "", kind="text")
+        model, lang = _pick_message_model(text or "")
+        prob, intents = _m1_risk("sms", "", "", text or "", kind="text", model=model)
         reasons = _m1_reasons(intents)
     else:
         x = h.design([text or ""], _v2_featurizer("text")(text)[None, :])
         prob = float(h.risk_from_design(x)[0])   # product scale, as for e-mail
         intents, reasons = None, _v2_explain(h, x[0])
+    floored = False
     if fast is not None and fast.get("prediction") == "phishing" and TEXT_RULE_FLOOR > 0:
         prob = max(prob, TEXT_RULE_FLOOR)
         reasons += [w for w in (fast.get("xai_words") or []) if w not in reasons]
+        floored = True
+    if not floored:
+        prob = _independent_channel_cap(text or "", intents, prob, reasons)
     is_phish = prob >= 0.5
     return {
         "prediction": "phishing" if is_phish else "legitimate",
@@ -1060,6 +1124,7 @@ def _predict_text_v2(text: str) -> dict:
         "model": "text",
         "model_version": MODELS.get("text", {}).get("active_version") or ("m1" if M1 else h.spec.get("meta", {}).get("version", "text_v2")),
         "engine": (_message_engine() if M1 else "v2"),
+        "language": lang,
         "intents": intents,
         "xai_words": reasons,
         "explanation": (f"AI flagged: {', '.join(reasons[:4])}" if is_phish and reasons
@@ -1146,6 +1211,16 @@ def _page_model_score(url: str, page_signals: dict | None) -> float | None:
     p = float(torch.sigmoid((lg[1] - lg[0]) / float(pm["cal"].get("temperature", 1.0))))
     t_w = float(pm["cal"]["thresholds"]["warn"])
     return 0.35 * p / t_w if p < t_w else 0.35 + 0.65 * (p - t_w) / max(1e-6, 1 - t_w)
+
+
+def _page_block_point() -> float:
+    """The page model's own BLOCK threshold (0.1% false alarms on held-out genuine pages), on the fusion scale."""
+    pm = MODELS.get("page_p1")
+    if not pm:
+        return 2.0
+    t = pm["cal"]["thresholds"]
+    t_w, t_b = float(t["warn"]), float(t.get("block", 0.99))
+    return 0.35 + 0.65 * (t_b - t_w) / max(1e-6, 1 - t_w)
 
 
 def _combine_url_page(p_url: float, p_page: float) -> float:
@@ -1239,7 +1314,9 @@ def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[st
         p_page = _page_model_score(url, page_signals)
         if p_page is not None:
             p_fused = _combine_url_page(p_fused, p_page)
-        fusion_result = fuse_url_intelligence(url, [1.0 - p_fused, p_fused], brand_result, lexical_tensor)
+        fusion_result = fuse_url_intelligence(url, [1.0 - p_fused, p_fused], brand_result, lexical_tensor,
+                                              page_confident=p_page is not None and p_page >= _page_block_point(),
+                                              page_evidence=p_page is not None)
         fusion_result["evidence"]["url_engine"] = f"{url_mode}:{v8.get('generation', 'v8')}"
         if p_page is not None:
             fusion_result["evidence"]["page_model"] = {"score": round(p_page, 4), "url_score": round(p_url_only, 4),

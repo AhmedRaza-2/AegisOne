@@ -69,9 +69,7 @@ SETUP_KEY_FROM_ENV = SETUP_KEY not in SETUP_KEY_PLACEHOLDERS
 if not SETUP_KEY_FROM_ENV:
     SETUP_KEY = None   # filled in at startup, before the first request is served
 
-# Default super admin (change on first login!)
-DEFAULT_ADMIN_EMAIL = "admin@aegisone.local"
-DEFAULT_ADMIN_PASSWORD = "admin123"
+# (No default administrator exists: the first one is created through the setup flow, bound to ADMIN_EMAIL.)
 
 # ═══════════════════════════════════════════════════════════════
 # SERVER

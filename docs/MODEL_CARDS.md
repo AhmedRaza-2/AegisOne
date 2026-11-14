@@ -72,3 +72,16 @@ Last updated 2026-11-02. Sections 3 and 4 are now the second half of the message
 - **No detector misses nothing.** The goal is a *measured* operating point: detection rate at a fixed, low false-alarm rate on data from after the training period, tracked weekly against a fresh feed. A miss in production becomes a verified report, then training data (`api/services/embed_retrain.py` for the message models; the vendor hub for URL).
 - Public benchmark data is not your traffic. Until the system runs on real organisation traffic, every number above is an estimate for the *public* distribution.
 - The image model (screenshots/QR images) was not retrained or audited in this work.
+
+
+## Roman Urdu / Urdu text model (M1-RU, 2026-11-15)
+
+| Field | Value |
+|---|---|
+| Task | Scam / phishing vs legitimate for SMS and chat written in Roman Urdu or Urdu (messages the English filter rejects) |
+| Network | Same as M1 (`AIML/message/net.py`): `intfloat/multilingual-e5-small` fully fine-tuned + 54 structural features + 9 intent heads |
+| Data | 4,899 messages written by Qwen2.5-7B-Instruct as genuine/scam pairs in 11 Pakistani categories (`AIML/message/kaggle/gen_roman_urdu.py`), 180 Pakistani seed SMS. 90% Roman Urdu, 10% Urdu script (the Urdu-script part is weaker text) |
+| Training | Kaggle 2 x T4, 4 epochs, thresholds at 1% / 0.1% false alarms on a 10% calibration split |
+| Independent test | Siddiq 2026 (1,000 real Pakistani SMS, 405 scams; never trained on): AUC 0.987, scams caught 73.6%, genuine flagged 1.2% (product path) |
+| Weak | "account hacked" warnings (6% caught), government-scheme lures (38%); Urdu script; real data is small. Organisation retraining (8.11) on verified reports is how it improves |
+| Serving | float32 on CPU (int8 dynamic quantisation measured at AUC 0.945, so it is not used for this model) |

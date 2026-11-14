@@ -8,11 +8,17 @@
 {$SERVER_HOST:localhost} {
 	encode gzip
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		# Scripts only from this server (Next.js needs inline bootstrap scripts), the API on :8443, Google Fonts.
+		# No plugins, no framing, no foreign form targets - an injected <script src=evil> or exfiltration fetch is refused.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://{$SERVER_HOST:localhost}:8443; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		-Server
+		-X-Powered-By
 	}
 	reverse_proxy dashboard:3000
 }
@@ -21,8 +27,11 @@
 {$SERVER_HOST:localhost}:8443 {
 	encode gzip
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cache-Control "no-store"
 		-Server
 	}
 	request_body {

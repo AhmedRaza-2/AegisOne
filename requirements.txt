@@ -7,7 +7,8 @@ email-validator>=2.0.0
 
 
 # Auth
-python-jose[cryptography]>=3.3.0
+PyJWT>=2.10.1
+cryptography>=44.0.0
 passlib[bcrypt]>=1.7.4
 bcrypt>=4.0.0
 aiosmtplib>=3.0.0

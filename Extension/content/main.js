@@ -838,9 +838,10 @@
 
       const stored = await chrome.storage.local.get(["device_id", "org_policy", "user_email"]);
       const headers = { "Content-Type": "application/json" };
-      if (stored.user_email) headers["X-User-Email"] = stored.user_email;
       const baseUrl = await getApiBaseUrl();
-      await fetch(`${baseUrl}/telemetry/scripts`, {
+      // signed-in calls only: the server records telemetry for a known user, never for an anonymous caller
+      const { authFetch } = await import(chrome.runtime.getURL("utils/auth.js"));
+      await authFetch(`${baseUrl}/telemetry/scripts`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -891,9 +892,10 @@
 
       const stored = await chrome.storage.local.get(["device_id", "org_policy", "user_email"]);
       const headers = { "Content-Type": "application/json" };
-      if (stored.user_email) headers["X-User-Email"] = stored.user_email;
       const baseUrl = await getApiBaseUrl();
-      await fetch(`${baseUrl}/telemetry/cookies`, {
+      // signed-in calls only: the server records telemetry for a known user, never for an anonymous caller
+      const { authFetch } = await import(chrome.runtime.getURL("utils/auth.js"));
+      await authFetch(`${baseUrl}/telemetry/cookies`, {
         method: "POST",
         headers,
         body: JSON.stringify({

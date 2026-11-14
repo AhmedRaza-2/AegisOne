@@ -24,7 +24,7 @@ import secrets
 import uuid
 from collections import defaultdict
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, BackgroundTasks, Response
 from fastapi.responses import HTMLResponse
@@ -84,10 +84,13 @@ class CampaignCreate(BaseModel):
     name: str = Field(..., min_length=3, max_length=160)
     template_key: str
     department_id: Optional[int] = None     # None = everyone
+    scheduled_at: Optional[datetime] = None  # UTC; in the future -> "scheduled", launched automatically
+    recurrence: Literal["none", "monthly", "quarterly"] = "none"   # adaptive programme (api/services/awareness_scheduler.py)
+    send_email: bool = False                 # scheduled / recurring rounds are e-mailed through the organisation's SMTP
 
 
 @admin_router.post("/campaigns", status_code=201)
-async def create_campaign(body: CampaignCreate, user: User = Depends(require_role(Role.ADMIN)), db: AsyncSession = Depends(get_db)):
+async def create_campaign(body: CampaignCreate, request: Request, user: User = Depends(require_role(Role.ADMIN)), db: AsyncSession = Depends(get_db)):
     org = _org(user)
     if not content.get_template(body.template_key):
         raise HTTPException(status_code=400, detail="Unknown template.")
@@ -102,15 +105,20 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
     if not targets:
         raise HTTPException(status_code=400, detail="That audience has no active employees.")
     cid = f"SIM-{uuid.uuid4().hex[:8].upper()}"
+    when = body.scheduled_at.replace(tzinfo=None) if body.scheduled_at else None   # stored as naive UTC like the other columns
+    scheduled = bool(when and when > datetime.utcnow()) or body.recurrence != "none"
     db.add(SimulationCampaign(campaign_id=cid, organization_id=org, name=body.name.strip(), template_key=body.template_key,
                               audience={"type": "department" if body.department_id is not None else "all", "department_id": body.department_id},
-                              status="draft", created_by=user.email))
+                              status="scheduled" if scheduled else "draft", created_by=user.email,
+                              scheduled_at=(when or datetime.utcnow()) if scheduled else None, recurrence=body.recurrence,
+                              send_email=body.send_email, link_base=_public_api_base(request)))
     for t in targets:
         db.add(SimulationTarget(campaign_id=cid, organization_id=org, user_id=t.id, token=secrets.token_urlsafe(24)))
     db.add(AuditLog(organization_id=org, actor_email=user.email, action="SIMULATION_CREATED", module="awareness",
                     target=f"{cid} '{body.name}' ({body.template_key}) for {len(targets)} people", result="success", ip_address="127.0.0.1"))
     await db.commit()
-    return {"campaign_id": cid, "targets": len(targets), "status": "draft"}
+    return {"campaign_id": cid, "targets": len(targets), "status": "scheduled" if scheduled else "draft",
+            "scheduled_at": (when or datetime.utcnow()) if scheduled else None, "recurrence": body.recurrence}
 
 
 def _stats(targets) -> dict:
@@ -134,7 +142,9 @@ async def campaigns(user: User = Depends(require_role(Role.OFFICE_ADMIN)), db: A
         tpl = content.get_template(c.template_key) or {}
         out.append({"campaign_id": c.campaign_id, "name": c.name, "template": tpl.get("name", c.template_key), "category": tpl.get("category"),
                     "difficulty": content.DIFFICULTY.get(tpl.get("difficulty", 1)), "status": c.status, "audience": c.audience,
-                    "created_at": c.created_at, "launched_at": c.launched_at, **_stats(by.get(c.campaign_id, []))})
+                    "created_at": c.created_at, "launched_at": c.launched_at, "scheduled_at": c.scheduled_at,
+                    "recurrence": c.recurrence or "none", "parent_campaign_id": c.parent_campaign_id,
+                    **_stats(by.get(c.campaign_id, []))})
     return out
 
 
@@ -400,6 +410,30 @@ def _page(title: str, inner: str) -> str:
             "p.m{color:var(--mut);font-size:.9rem}</style></head><body><main>" + inner + "</main></body></html>")
 
 
+async def _coach_repeat_clicker(db: AsyncSession, t: SimulationTarget, c: SimulationCampaign) -> None:
+    """Clicked in two or more exercises within 180 days: also assign the reporting module and tell the admins once."""
+    from datetime import timedelta
+    since = datetime.utcnow() - timedelta(days=180)
+    # other exercises this person clicked in (this one is counted separately, flushed or not)
+    others = (await db.execute(select(func.count(func.distinct(SimulationTarget.campaign_id))).where(
+        SimulationTarget.user_id == t.user_id, SimulationTarget.organization_id == t.organization_id,
+        SimulationTarget.campaign_id != c.campaign_id,
+        SimulationTarget.clicked_at.isnot(None), SimulationTarget.clicked_at >= since))).scalar() or 0
+    n = others          # total exercises clicked = others + this one
+    if others + 1 < 2:
+        return
+    await _assign_module(db, t.organization_id, t.user_id, "safe_reporting", f"repeat_clicker:{c.campaign_id}")
+    who = (await db.execute(select(User).where(User.id == t.user_id))).scalar_one_or_none()
+    admins = (await db.execute(select(User).where(User.organization_id == t.organization_id, User.role.in_(["admin", "super_admin"]),
+                                                  User.is_active == True))).scalars().all()  # noqa: E712
+    for a in admins:
+        db.add(Notification(organization_id=t.organization_id, user_id=a.id, kind="awareness", severity="medium",
+                            title="Repeat click in phishing exercises",
+                            body=f"{(who.full_name or who.email) if who else 'An employee'} has clicked in {n + 1} exercises in 180 days. "
+                                 "The reporting lesson was assigned; a short conversation may help.",
+                            link="/dashboard/admin/awareness"))
+
+
 @public_router.get("/sim/{token}", response_class=HTMLResponse)
 async def sim_click(token: str, request: Request, db: AsyncSession = Depends(get_db)):
     t = None
@@ -421,6 +455,7 @@ async def sim_click(token: str, request: Request, db: AsyncSession = Depends(get
             t.clicked_at = datetime.utcnow()
             module_key = tpl["module"]
             await _assign_module(db, t.organization_id, t.user_id, module_key, f"simulation:{c.campaign_id}")
+            await _coach_repeat_clicker(db, t, c)
             db.add(Notification(organization_id=t.organization_id, user_id=t.user_id, kind="simulation_click", severity="low",
                                 title="That was a phishing exercise", body="You opened a simulated phishing message. A short lesson is waiting for you.",
                                 link="/dashboard/employee/training"))

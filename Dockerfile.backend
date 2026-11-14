@@ -13,6 +13,9 @@ RUN apt-get update && apt-get install -y \
 # Install PyTorch CPU first (lightweight 170MB vs 530MB CUDA wheel, prevents download timeouts)
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
 
+# setuptools >= 84.1.0: PYSEC-2026-3447 and GHSA-xmj3-9gf7-h52w (found by pip-audit, docs/SECURITY_REVIEW.md)
+RUN pip install --no-cache-dir --upgrade "setuptools>=84.1.0" "pip>=25.3"
+
 # Copy requirements file and install remaining dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir --extra-index-url https://pypi.org/simple -r requirements.txt
@@ -23,9 +26,17 @@ RUN pip install --no-cache-dir --extra-index-url https://pypi.org/simple -r requ
 # and the small explanation model.
 ENV HF_HOME=/app/.hf
 # HF_HUB_DISABLE_XET: the hub's Xet token endpoint answers 404 for some older model repos and aborts the download.
-RUN HF_HUB_DISABLE_XET=1 python -c "from huggingface_hub import snapshot_download as s; \
-[s(r, allow_patterns=['*.json', '*.txt', '*.model', '*.safetensors', 'sentencepiece*', 'tokenizer*', 'vocab*', 'spiece*']) \
- for r in ('distilbert-base-uncased', 'prajjwal1/bert-mini', 'BAAI/bge-small-en-v1.5', 'intfloat/multilingual-e5-small', 'google/flan-t5-small')]"
+# Each backbone is pinned to a commit (supply-chain integrity: an upstream change can never slip into a build), and
+# refs/main is pointed at that commit so the app's ordinary offline from_pretrained(name) finds it.
+RUN HF_HUB_DISABLE_XET=1 python -c "import os; from huggingface_hub import snapshot_download as s; \
+pins = {'distilbert-base-uncased': '12040accade4e8a0f71eabdb258fecc2e7e948be', \
+        'prajjwal1/bert-mini': '5e123abc2480f0c4b4cac186d3b3f09299c258fc', \
+        'BAAI/bge-small-en-v1.5': '5c38ec7c405ec4b44b94cc5a9bb96e735b38267a', \
+        'intfloat/multilingual-e5-small': '614241f622f53c4eeff9890bdc4f31cfecc418b3', \
+        'google/flan-t5-small': '0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab'}; \
+[s(r, revision=v, token=False, allow_patterns=['*.json', '*.txt', '*.model', '*.safetensors', 'sentencepiece*', 'tokenizer*', 'vocab*', 'spiece*']) for r, v in pins.items()]; \
+[(os.makedirs(os.path.join(os.environ['HF_HOME'], 'hub', 'models--' + r.replace('/', '--'), 'refs'), exist_ok=True), \
+  open(os.path.join(os.environ['HF_HOME'], 'hub', 'models--' + r.replace('/', '--'), 'refs', 'main'), 'w').write(v)) for r, v in pins.items()]"
 # Open-source URL second opinion (api/services/second_opinion.py), Apache-2.0, pinned to the revision that was evaluated
 # in AIML/eval/open_baselines.py so a changed upstream model can never slip into the image unnoticed.
 RUN HF_HUB_DISABLE_XET=1 python -c "from huggingface_hub import snapshot_download as s; \

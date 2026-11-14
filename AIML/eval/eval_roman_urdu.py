@@ -24,6 +24,7 @@ def main():
     from api.services import model_orchestrator as mo
     mo.load_v2_heads()
     mo.load_m1()
+    mo.load_m1_ru()   # Roman Urdu / Urdu model for non-English text (when installed)
     d = pd.read_excel(F)
     s = np.array([float(mo._predict_text_sync(t)["phishing_probability"]) for t in d.Raw_text])
     y = d.Labels.values

@@ -1,0 +1,58 @@
+{
+  "tag": "2026-11-14_v2",
+  "url_sets": {
+    "legit_popular": {
+      "page_aware": {
+        "n": 498,
+        "warn": 0.028112449799196786,
+        "block": 0.004016064257028112
+      }
+    },
+    "legit_web": {
+      "page_aware": {
+        "n": 2000,
+        "warn": 0.008,
+        "block": 0.0045
+      }
+    },
+    "phish": {
+      "page_aware": {
+        "n": 599,
+        "warn": 0.9382303839732888,
+        "block": 0.8964941569282137
+      }
+    }
+  },
+  "pages": {
+    "all": {
+      "page_aware": {
+        "n_phish": 2347,
+        "n_legit": 2653,
+        "phish_warn": 0.9446101406050277,
+        "phish_block": 0.8934810396250532,
+        "legit_warn": 0.01206181681115718,
+        "legit_block": 0.005653976630229929
+      }
+    },
+    "popular_domain": {
+      "page_aware": {
+        "n_phish": 82,
+        "n_legit": 1556,
+        "phish_warn": 0.6463414634146342,
+        "phish_block": 0.17073170731707318,
+        "legit_warn": 0.0006426735218508997,
+        "legit_block": 0.0006426735218508997
+      }
+    },
+    "other_domain": {
+      "page_aware": {
+        "n_phish": 2265,
+        "n_legit": 1097,
+        "phish_warn": 0.9554083885209713,
+        "phish_block": 0.9196467991169978,
+        "legit_warn": 0.028258887876025523,
+        "legit_block": 0.01276207839562443
+      }
+    }
+  }
+}

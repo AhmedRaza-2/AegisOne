@@ -36,6 +36,16 @@ _LISTED_CAP = float(os.environ.get("AEGIS_URL_LISTED_CAP", "0.25"))
 _PLATFORM_CAP = float(os.environ.get("AEGIS_URL_PLATFORM_CAP", "0.34"))
 # network score above which a popular (listed) domain no longer caps the verdict; 1.0 = always cap (old behaviour)
 _LISTED_OVERRIDE = float(os.environ.get("AEGIS_URL_LISTED_OVERRIDE", "0.925"))
+# On a popular domain with a clean URL the network ALONE may warn but not block (just under BLOCK = 0.60). Measured on
+# 2,498 genuine + 599 fresh phishing URLs (docs/TEST_REPORT.md s15): every popular-site false block (12 of 498:
+# bit.ly with a tracking id, dns.google, bunkr.pk ...) came from here, against 1 phishing URL - on a hosting
+# platform, now listed in HOSTING_HOSTS. Page evidence (a confident login-page model) still blocks; see below.
+# AEGIS_URL_POPULAR_POLICY=legacy restores the old behaviour.
+_POPULAR_NN_CAP = float(os.environ.get("AEGIS_URL_POPULAR_NN_CAP", "0.59"))
+
+
+def _popular_policy() -> str:
+    return os.environ.get("AEGIS_URL_POPULAR_POLICY", "page_aware").lower()
 
 META_CLASSIFIER = None
 if os.path.exists(META_CLASSIFIER_PATH):
@@ -52,8 +62,13 @@ def fuse_url_intelligence(
     url: str,
     model_prediction_probs: List[float],
     brand_result: dict,
-    lexical_tensor: torch.Tensor
+    lexical_tensor: torch.Tensor,
+    page_confident: bool = False,
+    page_evidence: bool = False,
 ) -> dict:
+    """page_evidence: the login-page model (P1) ran on this page (it asks for a password / e-mail / code) and is part of
+    the score. page_confident: P1 scored it at or above its own BLOCK threshold (0.1% false alarms on held-out genuine
+    pages) - what a compromised or abused page on a well-known site looks like."""
     """
     Fuses predictions, brand metrics, and lexical features into a final report.
     Implements a 3-level decision cascade:
@@ -183,14 +198,30 @@ def fuse_url_intelligence(
         fused_prob = min(fused_prob, _OFFICIAL_CAP)
         method += " | official domain"
     elif (_rep["listed"] and not [a for a in _structural if a != "suspicious_top_level_domain"]
+          and _popular_policy() != "legacy"):
+        # exact registered domain in the Tranco top 100k (a popular .ru / .cn / .info site is still popular; raw IPs,
+        # '@' tricks, odd ports and '//' path tricks cancel the reputation and are handled elsewhere).
+        if page_confident:
+            # compromised or abused page on a popular site: the login-page model is sure, so popularity does not cap it
+            method += " | popular domain, but its sign-in page matches phishing (compromised or abused page)"
+        elif p_malicious_model < _LISTED_OVERRIDE:
+            # popularity is evidence of legitimacy and the network over-scores deep links of popular sites
+            fused_prob = min(fused_prob, _LISTED_CAP)
+            method += " | reputable domain (Tranco top 100k)"
+        elif page_evidence:
+            # very sure AND the sign-in page itself was scored: as before (measured: 56% of phishing sign-in pages on
+            # popular domains blocked, 0 of 1,556 genuine ones)
+            if is_structurally_clean:
+                fused_prob = min(fused_prob, _CLEAN_CAP)
+            method += " | popular domain, URL and sign-in page both match phishing"
+        else:
+            # the network alone (no page seen yet) is very sure, but on a popular domain that is a warning, not a
+            # block; the page check decides once the page loads
+            fused_prob = min(fused_prob, _POPULAR_NN_CAP)
+            method += " | popular domain: network alone can warn, not block"
+    elif (_rep["listed"] and not [a for a in _structural if a != "suspicious_top_level_domain"]
           and p_malicious_model < _LISTED_OVERRIDE):
-        # (a confident network score - the block range, i.e. 0.1% false alarms on held-out legitimate traffic - is not
-        # capped: compromised and abused pages on popular domains exist, and the v10 network was trained on real deep
-        # links of popular sites, unlike the v7 network this cap was introduced for)
-        # (a popular .ru / .cn / .info site is still popular: its ending alone does not cancel its reputation;
-        # raw IPs, user-info '@' tricks, odd ports and '//' path tricks still do)
-        # exact registered domain in the Tranco top 100k: popularity is evidence of legitimacy, and the neural model
-        # is known to over-score long deep links of popular sites. It can lower a score here, never raise one.
+        # legacy policy (AEGIS_URL_POPULAR_POLICY=legacy): a confident network score is not capped at all
         fused_prob = min(fused_prob, _LISTED_CAP)
         method += " | reputable domain (Tranco top 100k)"
     elif _rep["user_content"] and not _structural:

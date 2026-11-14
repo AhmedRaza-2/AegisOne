@@ -8,7 +8,13 @@ before a password change can be rejected.
 """
 import time
 from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
+
+# PyJWT, not python-jose: python-jose <= 3.5.0 has no fix for PYSEC-2026-4298 (HMAC accepts DER public keys, forged
+# HS256 tokens when algorithms are not pinned) and pulls in ecdsa (PYSEC-2026-1325, Minerva timing attack). We always
+# pinned the algorithm, so we were not exploitable, but an unmaintained crypto dependency has no place in the product.
+# Tokens are standard HS256 JWTs either way, so sessions issued before the switch stay valid.
+import jwt
+from jwt import PyJWTError as JWTError
 from api import config
 from api.config import JWT_ALGORITHM, JWT_EXPIRY_MINUTES
 

@@ -201,7 +201,10 @@ export default function PortalPage() {
   const linuxCommand = [
     `mkdir -p AegisOne && cd AegisOne`,
     `curl -sSL ${composeUrl} -o docker-compose.yml`,
+    `NEW=$([ -f .env ] && echo 0 || echo 1)`,
     `{ grep -E '^(DB_PASSWORD|AEGIS_JWT_SECRET|AEGIS_LICENSE_ENFORCE|ACME_EMAIL|AEGIS_TAG)=' .env 2>/dev/null || true; } > .env.keep`,
+    // a fresh install gets its own random database password (an existing install keeps the one its database was created with)
+    `{ [ "$NEW" = 0 ] || echo "DB_PASSWORD=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \\n')" >> .env.keep; }`,
     `{ echo "SERVER_HOST=$(hostname -I | awk '{print $1}')"; echo "ORG_ID=${org.org_id}"; echo "LICENSE_KEY=${org.license_key}"; echo "DEPLOYMENT_TOKEN=${org.deployment_token}"; echo "ADMIN_EMAIL=${org.admin_email}"; echo "AEGIS_REGISTRY_URL=${registryUrl}"; echo "AEGIS_REGISTRY_KEY=${registryKey}"; cat .env.keep; } > .env`,
     `rm -f .env.keep`,
     `docker compose pull && docker compose up -d --force-recreate`,
@@ -213,7 +216,7 @@ export default function PortalPage() {
     `Set-Location AegisOne`,
     `Invoke-WebRequest -Uri "${composeUrl}" -OutFile "docker-compose.yml"`,
     `$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } | Select-Object -ExpandProperty IPAddress -First 1)`,
-    `$keep = @(); if (Test-Path .env) { $keep = @(Get-Content .env | Where-Object { $_ -match '^(DB_PASSWORD|AEGIS_JWT_SECRET|AEGIS_LICENSE_ENFORCE|ACME_EMAIL|AEGIS_TAG)=' }) }`,
+    `$keep = @(); if (Test-Path .env) { $keep = @(Get-Content .env | Where-Object { $_ -match '^(DB_PASSWORD|AEGIS_JWT_SECRET|AEGIS_LICENSE_ENFORCE|ACME_EMAIL|AEGIS_TAG)=' }) } else { $keep = @("DB_PASSWORD=$([guid]::NewGuid().ToString('N'))") }`,
     `@("SERVER_HOST=$ip","ORG_ID=${org.org_id}","LICENSE_KEY=${org.license_key}","DEPLOYMENT_TOKEN=${org.deployment_token}","ADMIN_EMAIL=${org.admin_email}","AEGIS_REGISTRY_URL=${registryUrl}","AEGIS_REGISTRY_KEY=${registryKey}") + $keep | Set-Content -Encoding ascii .env`,
     `docker compose pull`,
     `docker compose up -d --force-recreate`,

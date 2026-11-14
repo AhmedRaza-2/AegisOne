@@ -11,6 +11,7 @@
 import { isSearchEngineHost } from "../utils/trusted-domains.js";
 import { queryAllDeep } from "./dom-walk.js";
 import { MSG } from "../../utils/constants.js";
+import { setSafeHTML, esc } from "../utils/safe-html.js";
 
 let _currentPageRisk = 0;
 let _formGuardActive = false;
@@ -390,7 +391,7 @@ function _showCredentialWarning(form, score, extraReasons = []) {
     pointer-events: auto;
   `;
 
-  toast.innerHTML = `
+  setSafeHTML(toast, `
     <div style="padding: 10px 16px; background: rgba(239,68,68,0.15); border-bottom: 1px solid rgba(239,68,68,0.2); display: flex; justify-content: space-between; align-items: center;">
       <span style="font-weight: 800; font-size: 11px; color: #f87171; text-transform: uppercase; letter-spacing: 0.5px;">⚠️ AegisOne Alert</span>
       <button id="aegis-toast-close" style="background:transparent;border:none;color:#f87171;cursor:pointer;padding:4px;line-height:1;border-radius:4px;">✕</button>
@@ -412,7 +413,7 @@ function _showCredentialWarning(form, score, extraReasons = []) {
       }
       #aegis-toast-close:hover { background: rgba(239,68,68,0.2); }
     </style>
-  `;
+  `);
 
   document.body.appendChild(toast);
 

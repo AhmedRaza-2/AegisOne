@@ -307,6 +307,11 @@ AIML/url/v9/
 AIML/url/v10/*.safetensors
 AIML/url/page_p1/*.safetensors
 AIML/message/m1/*.safetensors
+AIML/message/m1_ru/*.safetensors
+AIML/message/m1_ru/tokenizer.json
 
 # live phishing URL lists collected for the head-to-head test (numbers are in docs/TEST_REPORT.md)
 AIML/eval/results/h2h_*.jsonl
+
+# Kaggle dataset build folders and downloaded model outputs
+AIML/message/kaggle/dataset_ru/

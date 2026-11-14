@@ -12,6 +12,7 @@
  */
 
 import { isInternalURL, getRootDomain, isExternalLink } from "../../utils/trusted-domains.js";
+import { setSafeHTML, esc } from "../../utils/safe-html.js";
 
 const _scannedPopups = new WeakSet();
 const _scannedImages = new Set();
@@ -315,9 +316,9 @@ function _attachPopupBadge(el, score) {
     pointer-events: auto;
   `;
 
-  badge.innerHTML = `
+  setSafeHTML(badge, `
     <span>🛡️ Aegis Security: Pop-up ${score}% Risk</span>
-  `;
+  `);
 
   if (window.getComputedStyle(el).position === "static") {
     el.style.position = "relative";

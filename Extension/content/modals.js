@@ -11,6 +11,7 @@
 
 import { MSG, THRESHOLD } from "../../utils/constants.js";
 import { shortURL } from "../../utils/trusted-domains.js";
+import { setSafeHTML, esc } from "../utils/safe-html.js";
 
 function safeSendMessage(msg) {
   if (typeof chrome === "undefined" || !chrome?.runtime?.id) {
@@ -55,7 +56,7 @@ export function showWarningModal({ score, verdict, threat_type, top_factors, url
   const factorsList = isOffline ? [{ label: "⚠️ AegisOne Security API Server Disconnected — Contact Administrator" }] : (top_factors || []);
   const factorsHtml = factorsList.slice(0, 4).map(f => {
     const text = typeof f === "object" ? (f.label || f.key || JSON.stringify(f)) : String(f);
-    return `<li style="margin-bottom:4px; color:#cbd5e1; font-size:10.5px; display:flex; align-items:center; gap:6px; line-height:1.35;"><span>${isOffline ? "⚠️" : isDanger ? "🚨" : isWarn ? "⚠️" : "✓"}</span><span>${text}</span></li>`;
+    return `<li style="margin-bottom:4px; color:#cbd5e1; font-size:10.5px; display:flex; align-items:center; gap:6px; line-height:1.35;"><span>${isOffline ? "⚠️" : isDanger ? "🚨" : isWarn ? "⚠️" : "✓"}</span><span>${esc(text)}</span></li>`;
   }).join("");
 
   const isBlocking = isDanger;
@@ -76,8 +77,13 @@ export function showWarningModal({ score, verdict, threat_type, top_factors, url
       <div style="padding:16px 18px; text-align:center;">
         <div style="width:44px;height:44px;margin:0 auto 10px;background:${scoreColor}14;border:1.5px solid ${scoreColor};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;">${icon}</div>
         <h2 style="font-size:15px;font-weight:800;color:${scoreColor};margin:0 0 4px;line-height:1.2;">${scoreDisplay} — ${titleText}</h2>
-        <p style="font-size:11px;color:#94a3b8;margin:0 0 4px;word-break:break-all;line-height:1.3;">${shortURL(url, 45)}</p>
-        <p style="font-size:10px;color:#64748b;margin:0 0 12px;">Threat Classification: <strong style="color:${scoreColor};">${threatLabel}</strong></p>
+        <p style="font-size:11px;color:#94a3b8;margin:0 0 4px;word-break:break-all;line-height:1.3;">${esc(shortURL(url, 45))}</p>
+        <p style="font-size:10px;color:#64748b;margin:0 0 12px;">Threat Classification: <strong style="color:${scoreColor};">${esc(threatLabel)}</strong></p>
+        ${(isDanger || isWarn) ? `
+        <div style="text-align:left;background:rgba(109,76,255,0.10);border:1px solid rgba(145,121,255,0.35);border-radius:6px;padding:8px 12px;margin-bottom:12px;">
+          <p style="font-size:8.5px;text-transform:uppercase;color:#b4a2ff;font-weight:700;margin:0 0 4px;letter-spacing:0.4px;">💡 Quick tip</p>
+          <p style="font-size:10.5px;color:#e2e8f0;margin:0;line-height:1.4;">${esc(_tipFor(threat_type, factorsList))}</p>
+        </div>` : ""}
         ${factorsHtml ? `
         <div style="text-align:left;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:8px 12px;margin-bottom:12px;">
           <p style="font-size:8.5px;text-transform:uppercase;color:#64748b;font-weight:700;margin:0 0 6px;letter-spacing:0.4px;">Model Evidence & Status</p>
@@ -232,7 +238,7 @@ export function showXAIModal(xai, context = {}) {
     text-align: left !important;
   `;
 
-  panel.innerHTML = `
+  setSafeHTML(panel, `
     <!-- Header (drag handle) -->
     <div id="aegis-xai-header" style="
       display:flex;align-items:center;justify-content:space-between;
@@ -337,7 +343,7 @@ export function showXAIModal(xai, context = {}) {
       ">📢 Report Threat</button>
       <span style="font-size:10.5px;font-weight:700;color:#cbd5e1;">AegisOne Copilot</span>
     </div>
-  `;
+  `);
 
   document.body.appendChild(panel);
 
@@ -555,7 +561,7 @@ function _showCompactResult({ title, subtitle, score, factors, id, contextUrl })
     overflow: hidden !important;
   `;
 
-  popup.innerHTML = `
+  setSafeHTML(popup, `
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(30,41,59,0.5);border-bottom:1px solid rgba(255,255,255,0.06);">
       <span style="font-size:11px;font-weight:700;color:#e2e8f0;">${title}</span>
       <button id="${id}-close" style="background:none;border:none;color:#64748b;font-size:15px;cursor:pointer;padding:0;line-height:1;">✕</button>
@@ -581,7 +587,7 @@ function _showCompactResult({ title, subtitle, score, factors, id, contextUrl })
         font-family:inherit;transition:all 0.2s;
       ">✨ Why is this phishing?</button>` : ""}
     </div>
-  `;
+  `);
 
   _ensureCompactStyles();
   document.body.appendChild(popup);
@@ -681,7 +687,7 @@ function _createModal(id, contentHtml, isBlocking = true) {
       pointer-events: auto !important;
     `;
   }
-  overlay.innerHTML = contentHtml;
+  setSafeHTML(overlay, contentHtml);
   document.body.appendChild(overlay);
 
   if (isBlocking) {
@@ -690,6 +696,19 @@ function _createModal(id, contentHtml, isBlocking = true) {
       if (e.target === overlay) overlay.remove();
     });
   }
+}
+
+// Just-in-time awareness (scope 8.13): one short, concrete lesson matched to what this warning is about.
+function _tipFor(threatType, factors) {
+  const t = `${threatType || ""} ${(factors || []).map(f => (typeof f === "object" ? (f.label || f.key || "") : String(f))).join(" ")}`.toLowerCase();
+  if (/qr/.test(t)) return "A QR code is just a hidden link. Scan one only when you trust who put it there, and check where it leads before signing in.";
+  if (/brand|imperson|login|sign.?in|credential|password|account/.test(t))
+    return "Real companies never need you to sign in from a link in a message. Type the address yourself or open the official app.";
+  if (/download|attachment|file|exe|zip|macro/.test(t)) return "Unexpected files (invoice.zip, .html or .exe attachments) are a common way in. Ask the sender through another channel first.";
+  if (/domain|typo|look.?alike|punycode|tld|homoglyph|mismatch/.test(t))
+    return "Read the real domain: it is the part just before the first single '/'. paypa1.com or paypal.com.verify-account.top are not PayPal.";
+  if (/payment|invoice|gift|bank|transfer|bec/.test(t)) return "Requests to pay, change bank details or buy gift cards must be confirmed by phone on a number you already know.";
+  return "When in doubt, do not click. Report it with the AegisOne button and IT will check it for you.";
 }
 
 function _removeModal(id) {

@@ -142,6 +142,11 @@ def apply(result: Dict[str, Any], url: str) -> Dict[str, Any]:
     cfg = _model_cfg()
     if not cfg:
         return result
+    # In upgrade mode the second opinion can only matter inside the WARN band, so it is not run elsewhere: about 98% of
+    # links skip it entirely (saves ~85-110 ms each on a CPU). Shadow mode runs it on every link to measure agreement.
+    p_now = float(result.get("phishing_probability") or 0.0)
+    if mode == "upgrade" and not (float(cfg.get("warn", 0.35)) <= p_now < float(cfg.get("block", 0.60))):
+        return result
     t0 = time.perf_counter()
     try:
         p_open = score(url)

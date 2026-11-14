@@ -818,11 +818,17 @@ class SimulationCampaign(Base):
     name = Column(String(160), nullable=False)
     template_key = Column(String(60), nullable=False)
     audience = Column(JSON, default=dict)                    # {"type": "all"} | {"type": "department", "department_id": 3}
-    status = Column(String(20), default="draft", index=True)  # draft | active | closed
+    status = Column(String(20), default="draft", index=True)  # draft | scheduled | active | closed
     created_by = Column(String(255), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     launched_at = Column(DateTime, nullable=True)
     closed_at = Column(DateTime, nullable=True)
+    # scheduling and adaptive recurring programmes (api/services/awareness_scheduler.py)
+    scheduled_at = Column(DateTime, nullable=True)
+    recurrence = Column(String(20), default="none")          # none | monthly | quarterly
+    send_email = Column(Boolean, default=False)
+    parent_campaign_id = Column(String(40), nullable=True, index=True)
+    link_base = Column(String(255), nullable=True)           # public API address for tracked links (set at creation)
 
 
 class SimulationTarget(Base):

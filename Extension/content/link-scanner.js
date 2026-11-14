@@ -14,6 +14,7 @@ import { MSG, THRESHOLD, API_BASE, getApiBaseUrl } from "../../utils/constants.j
 import { isInternalURL, getRootDomain } from "../../utils/trusted-domains.js";
 import { authFetch } from "../../utils/auth.js";
 import { collectLinks, isInViewport } from "./dom-walk.js";
+import { setSafeHTML, esc } from "../utils/safe-html.js";
 
 const _badged = new WeakSet();
 
@@ -301,21 +302,21 @@ function _showTooltip(anchor, { loading, url, score, verdict, top_factors }) {
   }
 
   if (loading) {
-    _tooltipEl.innerHTML = `
+    setSafeHTML(_tooltipEl, `
       <div style="display:flex; align-items:center; gap:5px; font-size:10px; font-weight:700; color:#94a3b8;">
         <span>🛡️</span><span>AI Scanning...</span>
       </div>
-    `;
+    `);
   } else {
     const scoreColor = score >= 80 ? "#ef4444" : score >= 50 ? "#f97316" : score >= 20 ? "#f59e0b" : "#10b981";
     const verdictText = score >= 80 ? "🚨 Phishing" : score >= 50 ? "⚠️ Suspicious" : score >= 20 ? "🔶 Warning" : "✅ Safe";
 
-    _tooltipEl.innerHTML = `
+    setSafeHTML(_tooltipEl, `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; font-weight:800;">
         <span style="color:${scoreColor};">${verdictText}</span>
         <span style="color:${scoreColor}; font-family:monospace; font-size:10px;">${score}%</span>
       </div>
-    `;
+    `);
   }
 
   // Position tooltip near the link using fixed positioning (viewport-relative)

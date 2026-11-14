@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { getApiBaseUrl } from "@/lib/api";
+import ExecutiveSummary from "@/components/analytics/ExecutiveSummary";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 12 },
@@ -129,6 +130,8 @@ export default function AdminDashboard() {
           </button>
         </div>
       </motion.div>
+
+      <motion.div variants={fadeUp}><ExecutiveSummary /></motion.div>
 
       {/* Top stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

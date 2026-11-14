@@ -44,7 +44,10 @@ HOSTING_HOSTS = tuple(h for h in USER_CONTENT_HOSTS if h not in COLLAB_HOSTS) + 
     "000webhostapp.com", "replit.app", "repl.co", "surge.sh", "r2.dev", "onrender.com", "fly.dev", "typedream.app",
     "zapier.app", "canva.site", "my.canva.site", "webnode.page", "yolasite.com", "wordpress.com", "tumblr.com",
     "forms.office.com", "forms.gle", "sites.google.com", "sway.office.com", "linktr.ee", "start.page",
-    "contaboserver.net", "ionoscloud.com", "amazonaws.com", "cloudfront.net", "blob.core.windows.net",
+    "contaboserver.net", "ionoscloud.com",
+    # shared-hosting temporary site names (anyone with an account gets one): the 14 Nov OpenPhish feed had phishing on
+    # a mybluehost.me name that the popularity list would otherwise have hidden
+    "mybluehost.me", "hostingersite.com", "infinityfreeapp.com", "rf.gd", "epizy.com", "web.core.windows.net", "amazonaws.com", "cloudfront.net", "blob.core.windows.net",
     "digitaloceanspaces.com", "linodeobjects.com", "storage.googleapis.com", "ngrok.io", "ngrok-free.app",
     "ngrok.app", "trycloudflare.com", "duckdns.org", "github.io", "gitlab.io", "glitch.me", "vercel.app",
     "netlify.app", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "herokuapp.com", "azurewebsites.net",

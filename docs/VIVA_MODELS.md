@@ -80,9 +80,9 @@ retraining (module 8.11) still has something to update: its head is blended in o
 **Speed:** median 79 ms, p95 129 ms per message on a CPU. **Size:** 33M parameters, 67 MB (was 118M / 236 MB).
 
 **Weak (say it first):** the 5% false-alarm target on the hard benchmark is **not met** (9.1%): bank transaction alerts are still
-flagged 41% of the time (everything else is under 12% except untagged 18%). **Roman Urdu and Urdu are no longer supported by the
-text model** (real Pakistani Roman Urdu SMS: scams caught 39%): the product decision was English only; links in such messages are
-still scored by the URL model. Part of the gain may be generator style (the benchmark and our extra data are both LLM-written),
+flagged 41% of the time - fixed 2026-11-15 by the "independent channel" rule (0% now, scams unchanged; TEST_REPORT s15.2).
+**Roman Urdu / Urdu** has its own model since 2026-11-15 (real Pakistani SMS caught 39% -> 73.6% at 1.2% false alarms,
+held-out Siddiq set; TEST_REPORT s15.3); the English filter decides which model reads a message. Part of the gain may be generator style (the benchmark and our extra data are both LLM-written),
 so the real-data sets are reported beside it. Promotions are labelled safe (the third "promotion" class from PhishFuzzer is
 still not built).
 
@@ -98,7 +98,9 @@ still not built).
 | Frozen embedding + linear head | Yes | the v2 text/e-mail heads |
 | Quantisation | Yes | int8 dynamic quantisation for CPU serving |
 | Calibration | Yes | temperature scaling (URL/M1), Platt scaling (heads) |
-| Ensembling | Yes for URL (URL + page model mean); **no for text** (M1 alone; an organisation's retrained head is blended only once active) |
+| Ensembling | Yes for URL (URL + page model mean; open-source DistilBERT second opinion inside the WARN band); **no for text** (M1 alone; an organisation's retrained head is blended only once active) |
+| Attributions | Yes | occlusion in log-odds (LIME / SHAP perturbation principle) for M1, Roman Urdu and URL v10 (`api/services/attribution.py`) |
+| Language routing | Yes | English -> M1 (bge-small-en); Roman Urdu / Urdu -> M1-RU (multilingual-e5-small, served in float: int8 cost it 4 AUC points) |
 
 ## 4. How we know the numbers are honest (methodology)
 

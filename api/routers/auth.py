@@ -313,6 +313,14 @@ async def send_admin_credentials_notify(
 
     if not _setup_key_ok(x_setup_key) and admin_count > 0:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator provisioning is not available.")
+    # First-run takeover guard: the portal's install command writes the registered administrator's address to
+    # ADMIN_EMAIL. When it is set, only that address can become the first administrator of a fresh server, so whoever
+    # reaches a new install first cannot claim it (the setup key still overrides, for re-provisioning).
+    bound = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
+    if bound and email != bound and not _setup_key_ok(x_setup_key):
+        logger.warning("First-administrator request for an address other than ADMIN_EMAIL was refused")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Use the administrator e-mail address registered for this organization.")
 
     if existing is None:
         db.add(User(

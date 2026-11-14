@@ -13,7 +13,7 @@ parameter, a form field) is ever treated as proof of who they are.
 """
 from datetime import timezone
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -97,14 +97,15 @@ def _anonymous_user() -> User:
 
 
 async def get_scan_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """For extension-facing scan routes that must also work before sign-in.
 
-    No token at all -> anonymous. A token that is present but expired/invalid -> 401, so the client
-    renews it; silently treating it as anonymous would make an expired session quietly stop being
-    attributed to the user."""
+    No token at all -> anonymous (rate-limited per client address, api/services/anon_guard.py; write routes refuse
+    anonymous callers). A token that is present but expired/invalid -> 401, so the client renews it; silently
+    treating it as anonymous would make an expired session quietly stop being attributed to the user."""
     user, problem = await _user_from_credentials(credentials, db)
     if user is not None:
         return user
@@ -113,6 +114,8 @@ async def get_scan_user(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    from api.services.anon_guard import check_anonymous_scan
+    check_anonymous_scan(request)
     return _anonymous_user()
 
 

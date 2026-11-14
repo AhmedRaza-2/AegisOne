@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
 
 from api.database.db import get_db
+from api.services.anon_guard import require_signed_in_writer
 from api.dependencies import get_current_user, get_scan_user
 from api.config import MAX_FILE_SIZE_BYTES
 import socket
@@ -1167,6 +1168,7 @@ async def add_policy_allowlist(payload: AllowlistRequest, current_user: User = D
 
 @router.post("/devices/register")
 async def register_device(payload: DeviceRegisterRequest, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_scan_user)):
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     try:
         # Ownership comes from the signed-in token, never from an email the client claims.
         if current_user.id is not None:
@@ -1221,6 +1223,7 @@ async def register_device(payload: DeviceRegisterRequest, db: AsyncSession = Dep
 
 @router.post("/devices/heartbeat")
 async def heartbeat_device(payload: DeviceHeartbeatRequest, current_user: User = Depends(get_scan_user), db: AsyncSession = Depends(get_db)):
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     try:
         device = await db.scalar(select(Device).where(Device.device_id == payload.device_id))
         if device and current_user.id is not None and device.organization_id and device.organization_id != _auth_org(current_user):
@@ -1263,6 +1266,7 @@ async def ingest_security_events(payload: SecurityEventIngestRequest, request: R
     Ingests batch security events from the browser extension.
     Persists them to the database.
     """
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     persisted = 0
     # Every event is attributed to the authenticated caller (or to nobody), regardless of
     # the user_id / org_id / email values the client put inside the event.
@@ -1381,6 +1385,7 @@ async def ingest_security_events(payload: SecurityEventIngestRequest, request: R
 
 @router.post("/reports/threat", response_model=ThreatReportResponse)
 async def report_threat(payload: ThreatReportRequest, current_user: User = Depends(get_scan_user), db: AsyncSession = Depends(get_db)):
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     report_id = f"report-{uuid.uuid4().hex[:12]}"
     row = ThreatReport(
         report_id=report_id,
@@ -1420,6 +1425,7 @@ async def ingest_script_telemetry(payload: ScriptTelemetryRequest, current_user:
     Content script sends extracted script metadata; we persist features + fire
     a security event when risk is meaningful.
     """
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     from api.database.models import SecurityEvent as SecurityEventORM
     entry_id = str(uuid.uuid4())
 
@@ -1468,6 +1474,7 @@ async def ingest_cookie_telemetry(payload: CookieTelemetryRequest, current_user:
     Module 8 — Cookie Metadata Analysis.
     Privacy rule: only metadata (counts, flags) is transmitted — no cookie values.
     """
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     from api.database.models import SecurityEvent as SecurityEventORM
     entry_id = str(uuid.uuid4())
 
@@ -1511,6 +1518,7 @@ async def ingest_hover_scan(payload: HoverScanRequest, current_user: User = Depe
     Persists hover scan records so the dashboard can show what links
     users inspect before clicking.
     """
+    require_signed_in_writer(current_user)   # anonymous callers may scan, never write records (api/services/anon_guard.py)
     hover_id = f"hover-{uuid.uuid4().hex[:12]}"
     db.add(HoverScan(
         hover_scan_id=hover_id,

@@ -192,7 +192,7 @@ def benchmark_embeddings(bb: Backbone) -> Dict[str, Dict[str, Any]]:
         cls = feats = None
         if cache.exists():
             try:
-                blob = bb.torch.load(str(cache), map_location="cpu")
+                blob = bb.torch.load(str(cache), map_location="cpu", weights_only=True)
                 if blob.get("stamp") == stamp:
                     cls, feats = blob["cls"], blob["feats"]
             except Exception:

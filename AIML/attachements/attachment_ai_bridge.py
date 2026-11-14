@@ -69,7 +69,7 @@ class AttachmentUnifiedAI:
             
             # Load Weights
             print(f"⚖️  Loading weights from {pt_path}...")
-            model.load_state_dict(torch.load(pt_path, map_location=self.device), strict=False)
+            model.load_state_dict(torch.load(pt_path, map_location=self.device, weights_only=True), strict=False)
             model.to(self.device).eval()
             
             self.models[model_key] = model

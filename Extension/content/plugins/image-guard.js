@@ -1,3 +1,4 @@
+import { setSafeHTML, esc } from "../../utils/safe-html.js";
 /**
  * AegisOne — Content Script Plugin: Automatic Image Guard
  * =========================================================
@@ -81,7 +82,7 @@ function _showTooltip(img, html, borderColor, bg) {
     pointer-events: none;
     max-width: 190px;
   `;
-  tip.innerHTML = html;
+  setSafeHTML(tip, html);
   document.body.appendChild(tip);
   _activeTooltip = tip;
   setTimeout(() => { if (_activeTooltip === tip) { tip.remove(); _activeTooltip = null; } }, MAX_TOOLTIP_MS);

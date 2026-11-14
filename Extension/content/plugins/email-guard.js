@@ -12,6 +12,7 @@
  */
 
 import { isKnownSafeHost } from "../../utils/trusted-domains.js";
+import { setSafeHTML, esc } from "../../utils/safe-html.js";
 
 
 export function initEmailGuard() {
@@ -730,13 +731,13 @@ export function initEmailGuard() {
     // Inject AI Analyze Button ONLY in Opened Email Toolbar
     if (toolbarEl) {
       _injectAIButton(toolbarEl, async (btn) => {
-        btn.innerHTML = `<span>⏳</span><span>Analyzing...</span>`;
+        setSafeHTML(btn, `<span>⏳</span><span>Analyzing...</span>`);
         btn.disabled = true;
 
         const emailXai = record.emailXai || _xaiFor(record, sender, subject);
         window.__AEGIS_ACTIVE_EMAIL_XAI__ = emailXai;
 
-        btn.innerHTML = `<span>✨</span><span>Analyze Email with AI</span>`;
+        setSafeHTML(btn, `<span>✨</span><span>Analyze Email with AI</span>`);
         btn.disabled = false;
 
         const { showXAIModal } = await import(chrome.runtime.getURL("content/modals.js"));
@@ -803,7 +804,7 @@ export function initEmailGuard() {
       font-family: 'Inter', -apple-system, sans-serif;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     `;
-    banner.innerHTML = `
+    setSafeHTML(banner, `
       <div style="display:flex; align-items:center; gap:10px; flex:1">
         <span style="font-size:20px; line-height:1">${cfg.icon}</span>
         <div>
@@ -816,7 +817,7 @@ export function initEmailGuard() {
         font-size:16px; padding:2px 6px; border-radius:4px;
         transition: color 0.2s;
       " title="Dismiss">✕</button>
-    `;
+    `);
     if (record) banner.querySelector("div > div > div:last-child")?.appendChild(_componentRow(record));
     target.insertBefore(banner, target.firstChild);
     banner.querySelector("#aegis-banner-close")?.addEventListener("click", () => banner.remove());
@@ -841,7 +842,7 @@ export function initEmailGuard() {
       font-family: 'Inter', -apple-system, sans-serif;
       transition: all 0.2s ease; z-index: 100;
     `;
-    btn.innerHTML = `<span>✨</span><span>Analyze Email with AI</span>`;
+    setSafeHTML(btn, `<span>✨</span><span>Analyze Email with AI</span>`);
 
     btn.addEventListener("mouseenter", () => {
       btn.style.background = "linear-gradient(135deg, rgba(92,147,190,0.3), rgba(74,127,167,0.3))";

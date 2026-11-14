@@ -36,7 +36,7 @@ export default function AwarenessPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [detail, setDetail] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", template_key: "", department_id: "" });
+  const [form, setForm] = useState({ name: "", template_key: "", department_id: "", when: "", recurrence: "none", send_email: false });
   const [showNew, setShowNew] = useState(false);
 
   const load = useCallback(async () => {
@@ -127,6 +127,28 @@ export default function AwarenessPage() {
               </button>
             ))}
           </div>
+          <div className="grid md:grid-cols-3 gap-3">
+            <div>
+              <label htmlFor="ex-when" className="text-xs text-surface-500">Send at (optional)</label>
+              <input id="ex-when" type="datetime-local" value={form.when} onChange={e => setForm({ ...form, when: e.target.value })}
+                className="w-full mt-1 px-3 py-2 text-sm rounded-lg bg-surface-100 dark:bg-white/[0.05] outline-none border border-transparent focus:border-brand-500 text-surface-900 dark:text-white" />
+              <p className="text-[10px] text-surface-500 mt-1">Empty = you launch it yourself.</p>
+            </div>
+            <div>
+              <label htmlFor="ex-rec" className="text-xs text-surface-500">Repeat</label>
+              <select id="ex-rec" value={form.recurrence} onChange={e => setForm({ ...form, recurrence: e.target.value })}
+                className="w-full mt-1 px-3 py-2 text-sm rounded-lg bg-surface-100 dark:bg-white/[0.05] outline-none text-surface-900 dark:text-white">
+                <option value="none">Once</option>
+                <option value="monthly">Every month (adaptive)</option>
+                <option value="quarterly">Every quarter (adaptive)</option>
+              </select>
+              <p className="text-[10px] text-surface-500 mt-1">Adaptive: a harder message next time if 10% or fewer clicked, an easier one if 30% or more did.</p>
+            </div>
+            <label className="flex items-start gap-2 text-xs text-surface-600 dark:text-surface-300 md:mt-6">
+              <input type="checkbox" checked={form.send_email} onChange={e => setForm({ ...form, send_email: e.target.checked })} className="mt-0.5" />
+              <span>E-mail it automatically through the organisation&apos;s SMTP account (otherwise export the links when it starts).</span>
+            </label>
+          </div>
           {tpl && (
             <div className="text-xs rounded-xl bg-surface-50 dark:bg-white/[0.03] border border-surface-100 dark:border-white/[0.05] p-3">
               <p className="text-surface-500">Subject employees will see</p>
@@ -137,8 +159,15 @@ export default function AwarenessPage() {
           )}
           <button disabled={form.name.trim().length < 3 || !form.template_key || busy === "create"}
             onClick={() => run("create", async () => {
-              await api("/admin/awareness/campaigns", "POST", { name: form.name.trim(), template_key: form.template_key, department_id: form.department_id ? Number(form.department_id) : null });
-              toast("Exercise created. Launch it when you are ready."); setForm(f => ({ ...f, name: "" })); setShowNew(false);
+              const scheduled_at = form.when ? new Date(form.when).toISOString() : null;
+              const r = await api("/admin/awareness/campaigns", "POST", {
+                name: form.name.trim(), template_key: form.template_key, department_id: form.department_id ? Number(form.department_id) : null,
+                scheduled_at, recurrence: form.recurrence, send_email: form.send_email,
+              });
+              toast(r?.status === "scheduled"
+                ? `Exercise scheduled${form.recurrence !== "none" ? ` (repeats ${form.recurrence})` : ""}. AegisOne starts it automatically.`
+                : "Exercise created. Launch it when you are ready.");
+              setForm(f => ({ ...f, name: "", when: "", recurrence: "none", send_email: false })); setShowNew(false);
             })}
             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-accent-600 hover:bg-accent-700 shadow-sm shadow-accent-600/25 text-white disabled:opacity-50">
             {busy === "create" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Create exercise
@@ -170,7 +199,9 @@ export default function AwarenessPage() {
                 <button onClick={() => showDetail(c.campaign_id)} className="w-full text-left p-4 flex flex-wrap items-center gap-x-6 gap-y-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-surface-900 dark:text-white">{c.name}</p>
-                    <p className="text-[11px] text-surface-500">{c.template} • {c.difficulty} • {c.targets} people • <span className="capitalize">{c.status}</span></p>
+                    <p className="text-[11px] text-surface-500">{c.template} • {c.difficulty} • {c.targets} people • <span className="capitalize">{c.status}</span>
+                      {c.status === "scheduled" && c.scheduled_at ? <> • starts {new Date(c.scheduled_at + (String(c.scheduled_at).endsWith("Z") ? "" : "Z")).toLocaleString()}</> : null}
+                      {c.recurrence && c.recurrence !== "none" ? <> • repeats {c.recurrence}</> : null}</p>
                   </div>
                   <div className="flex gap-5 text-xs text-surface-500">
                     <span>sent <b className="text-surface-800 dark:text-white">{c.sent}</b></span>

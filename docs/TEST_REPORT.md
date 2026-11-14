@@ -337,3 +337,101 @@ Limits: 599 phishing URLs from one feed; at 0.1% false alarms only 2-3 genuine U
 column is noisy. The stacker and threshold should be re-fitted on each new weekly feed before trusting the gain.
 
 Backend unit tests: 107 passed (7 new in `api/tests/test_second_opinion.py`). Dashboard type check passes.
+
+## 15. Every module to 100% (2026-11-15): measured changes
+
+### 15.1 URL: popular-site false blocks (AIML/eval/eval_popular_policy.py)
+All 12 popular-site false blocks (bit.ly with tracking ids, dns.google, bunkr.pk ...) came from one rule: on a popular
+(Tranco top-100k) domain a very confident network (>= 0.925) skipped the reputation cap and the clean-URL cap of 0.60 then
+equalled BLOCK. New rule: on a popular domain the network ALONE can warn, not block; when the sign-in page itself was scored
+the old behaviour applies, and a confident page model (its own 0.1%-false-alarm point) lifts the cap entirely
+(compromised / abused pages). Shared-hosting temporary names (mybluehost.me, hostingersite.com ...) no longer count as popular.
+
+| | Before | After |
+|---|---|---|
+| Popular deep links falsely BLOCKED (498) | 2.8% | **0.4%** (still warned: 2.8%) |
+| Ordinary web pages falsely blocked (2,000) | 0.4% | 0.4% |
+| Fresh OpenPhish URLs blocked / warned (599) | 89.8% / 93.8% | 89.6% / 93.8% |
+| PhreshPhish test pages with page model, phishing blocked / warned (2,347) | 90.7% / 94.2% | 89.3% / **94.5%** |
+| ... genuine pages blocked (2,653) | 0.53% | 0.57% |
+| ... phishing on popular domains, warned (82) | 56.1% | **64.6%** |
+
+Trade-off stated plainly: 1.4 points of phishing pages move from BLOCK to WARN (mostly abused user-content pages with fake
+support numbers on goodreads / zendesk, no sign-in form); in exchange popular sites are almost never blocked by mistake.
+
+### 15.2 Text: genuine bank alerts (AIML/message/safe_patterns.py)
+A notice that sends the reader ONLY to a channel the attacker cannot control (the number on the back of the card, the
+official app) and contains no link, phone number, account number, e-mail address or reply request, and asks for nothing
+(model intents), is kept in the low band. Such a message cannot phish even if a scammer copies it.
+
+| ScamGuardBench v0.2, English (610) | Before | After |
+|---|---|---|
+| Genuine bank transaction alerts flagged (34) | 41.2% | **0.0%** |
+| All genuine messages flagged | 9.1% | **5.9%** |
+| Scams caught | 95.3% | 95.3% |
+
+Safety check: of 9,290 scam messages in every set we hold (hand-written PK and modern sets, 3,740 + 2,555 hard LLM-written
+scams, 2,270 generated Roman Urdu scams, 405 real Pakistani scams) the pattern matched **1**, before the model's intents are
+even consulted. The remaining "false alarms" in the benchmark are spam it labels non-scam (pharmacy, replica watches, premium
+SMS) and "new number, send money" texts that are word-for-word the commonest family-impersonation scam.
+
+### 15.3 Roman Urdu / Urdu model (new, AIML/message/m1_ru)
+The M1 network on `intfloat/multilingual-e5-small`, fine-tuned on Kaggle (2 x T4) with 4,899 Pakistani SMS / WhatsApp
+messages written as genuine/scam PAIRS in 11 categories (banks, wallets, OTPs, prizes, government schemes, couriers,
+family emergencies, jobs, telecom, loans, chat) by Qwen2.5-7B-Instruct as teacher, plus 180 Pakistani seed messages.
+Messages the English filter rejects are routed to it. Independent test: the Siddiq 2026 set (1,000 real Pakistani SMS,
+CC BY 4.0) was held out of training entirely.
+
+| 1,000 real Pakistani Roman Urdu SMS | English model (before) | Roman Urdu model |
+|---|---|---|
+| Scams caught (WARN) | 39% | **73.6%** |
+| Genuine flagged | - | **1.2%** |
+| AUC | - | **0.987** |
+
+Found while testing: dynamic int8 quantisation dropped this multilingual model to AUC 0.945 (62% caught), so it is served
+in float; the English M1 loses nothing from quantisation (AUC 0.977 vs 0.976) and keeps it. Weak spots on the real set:
+"account hacked" warnings (6% caught) and government-scheme lures (38%).
+
+### 15.4 Model attributions (8.3), second opinion latency
+`POST /xai/attribution` re-scores the input with one word / one part of the link removed at a time (occlusion in log-odds,
+the perturbation principle of LIME and SHAP) for M1, the Roman Urdu model and URL v10; shown under every Manual Scan result
+("Why?"). 0.25-0.9 s per input on a CPU, on demand only. The URL second opinion now runs only inside the WARN band in its
+default mode (the only place it can change anything), so about 98% of links skip it.
+
+### 15.5 Behavioural anomaly detection (AIML/eval/eval_behavior_anomaly.py, simulated)
+200 simulated people x 45 days with their own rates, weekly rhythm and busy days; 60 injected attack days.
+
+| Attack | Detected (medium or high) |
+|---|---|
+| account takeover (night browsing, many new sites) | 100% |
+| phishing campaign (burst of warnings / blocks) | 100% |
+| password typed on a flagged page | 100% |
+| wave of suspicious e-mails | 100% (87% high) |
+| False alerts on ordinary person-days | 1.4% (about 3 a day for 200 people) |
+These injected attacks are clear; subtle ones are harder and real incidents are still needed for the final word.
+
+### 15.6 Capacity of one server (AIML/eval/capacity.py)
+This machine (12 logical CPUs): link check p50 16 ms / p95 23 ms, message p50 23 ms / p95 30 ms. With 400 link checks and
+60 messages per employee per day, a peak hour at 3x average and 30% headroom: **about 730 employees per server** - an SME
+needs one ordinary server, no cluster. (Network, database and the sign-in-page model, which runs only on sign-in pages, add
+to these times.)
+
+### 15.7 Other completions
+- Awareness (8.13): scheduled and recurring exercises with adaptive difficulty (harder after <= 10% clicks, easier after
+  >= 30%, last three templates avoided), repeat clickers get the reporting lesson and admins are told, and every
+  extension warning carries a one-line lesson matched to the threat. `api/tests/test_awareness_scheduler.py`.
+- Dashboard (8.5): "This week at a glance" executive summary on the admin home (`GET /admin/executive-summary`).
+- Demo environment: `python -m api.tools.seed_demo --org <id>` fills 30 days of real-model-scored activity and
+  `--remove` deletes exactly what it created (checked: counts back to zero, organisation untouched).
+- Manual Scan: three bands (Safe / Suspicious / Dangerous) at the product thresholds instead of "Malicious / Safe"; the
+  "Cloud Deep Scan" toggle, which did nothing, removed.
+- Security: docs/SECURITY_REVIEW.md (18 findings, 17 fixed in code; the vendor Supabase hardening needs to be run).
+
+### 15.8 Verification
+| Check | Result |
+|---|---|
+| Backend unit tests | **118 passed** |
+| Extension end-to-end in Chromium against the live API | **17/17** |
+| Dashboard on Next.js 15 / React 19: type check, production build (61 pages), live screenshots with real API data | pass, no console errors |
+| Landing: type check, production build | pass |
+| npm audit (production) dashboard / landing | 0 / 0 |

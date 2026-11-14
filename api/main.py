@@ -142,6 +142,11 @@ async def lifespan(app: FastAPI):
             ("incidents", "admin_notes", "TEXT"),
             ("incidents", "verified_by_id", "INTEGER"),
             ("incidents", "verified_at", "TIMESTAMP"),
+            ("simulation_campaigns", "scheduled_at", "TIMESTAMP"),
+            ("simulation_campaigns", "recurrence", "VARCHAR(20) DEFAULT 'none'"),
+            ("simulation_campaigns", "send_email", "BOOLEAN DEFAULT FALSE"),
+            ("simulation_campaigns", "parent_campaign_id", "VARCHAR(40)"),
+            ("simulation_campaigns", "link_base", "VARCHAR(255)"),
         ]:
             if dialect_name == "postgresql":
                 await conn.execute(text(f"""
@@ -247,6 +252,10 @@ async def lifespan(app: FastAPI):
     if os.environ.get("AEGIS_SLA_WATCH", "1") != "0":
         from api.services.incident_ops import sla_watch_loop
         _asyncio.create_task(sla_watch_loop())
+    # Scheduled and recurring (adaptive) phishing-awareness exercises (8.13)
+    if os.environ.get("AEGIS_AWARENESS_SCHEDULER", "1") != "0":
+        from api.services.awareness_scheduler import awareness_loop
+        _asyncio.create_task(awareness_loop())
 
     app.state.startup_complete = True
     logger.info("AegisOne API ready — accepting requests")
@@ -288,11 +297,13 @@ if cors_allowed_origins:
         allow_headers=["*"],
     )
 else:
-    # Allow any HTTP/HTTPS or Chrome Extension origin for seamless local Wi-Fi & extension access
+    # Allow any HTTP/HTTPS or Chrome Extension origin for seamless local Wi-Fi & extension access.
+    # No credentials: the API authenticates with a Bearer header, never cookies, so a foreign page gains nothing,
+    # and browsers will not attach cookies cross-origin (set AEGIS_ALLOWED_ORIGINS to pin exact origins).
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=r"^(https?://.*|chrome-extension://.*)$",
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -378,6 +389,10 @@ from api.routers import behavior as _behavior
 app.include_router(_behavior.router)
 from api.routers import second_opinion as _second_opinion
 app.include_router(_second_opinion.router)
+from api.routers import attribution as _attribution
+app.include_router(_attribution.router)
+from api.routers import executive as _executive
+app.include_router(_executive.router)
 
 
 @app.get("/")       

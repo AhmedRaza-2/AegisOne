@@ -1,0 +1,51 @@
+{
+  "people": 200,
+  "history_days": 45,
+  "attack_days": 60,
+  "by_attack": {
+    "account_takeover": {
+      "n": 15,
+      "detected": 1.0,
+      "high": 1.0
+    },
+    "phishing_campaign": {
+      "n": 15,
+      "detected": 1.0,
+      "high": 1.0
+    },
+    "credential_entry": {
+      "n": 15,
+      "detected": 1.0,
+      "high": 1.0
+    },
+    "email_wave": {
+      "n": 15,
+      "detected": 1.0,
+      "high": 0.8666666666666667
+    }
+  },
+  "false_alerts_per_normal_person_day": 0.014285714285714285,
+  "false_alerts_per_day_for_200_people": 2.86,
+  "top_reasons_example": [
+    [
+      "141 pages and links checked today (usually about 50)",
+      "24 sites never visited before today (usually about 4)",
+      "58 activity between 22:00 and 06:00 today (usually about 1)"
+    ],
+    [
+      "108 pages and links checked today (usually about 36)",
+      "34 sites never visited before today (usually about 4)",
+      "30 activity between 22:00 and 06:00 today (usually about 1)"
+    ],
+    [
+      "170 pages and links checked today (usually about 45)",
+      "34 sites never visited before today (usually about 2)",
+      "34 activity between 22:00 and 06:00 today (usually about 0)"
+    ],
+    [
+      "89 pages and links checked today (usually about 13)",
+      "52 sites never visited before today (usually about 9)",
+      "32 activity between 22:00 and 06:00 today (usually about 0)"
+    ]
+  ]
+}

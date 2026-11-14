@@ -1,0 +1,23 @@
+{
+  "cpu_count": 12,
+  "torch_threads": 2,
+  "usage_model": {
+    "link_checks_per_day": 400,
+    "messages_per_day": 60,
+    "hours": 8,
+    "peak_factor": 3
+  },
+  "link": {
+    "p50_ms": 15.9,
+    "p95_ms": 23.2,
+    "per_sec_1_worker": 72.9,
+    "per_sec_4_workers": 53.1
+  },
+  "message": {
+    "p50_ms": 23.1,
+    "p95_ms": 29.7,
+    "per_sec_1_worker": 42.7,
+    "per_sec_4_workers": 37.6
+  },
+  "employees_per_server_at_peak": 736
+}

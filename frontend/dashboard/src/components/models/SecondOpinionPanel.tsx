@@ -105,7 +105,9 @@ export function SecondOpinionPanel() {
                 </button>
               ))}
             </div>
-            <span className="text-[11px] text-surface-500">{s.modes?.[s.mode]}</span>
+            <span className="text-[11px] text-surface-500">
+              {s.modes?.[s.mode]}{s.mode === "upgrade" ? " Runs only on links AegisOne warns about, so other links get no extra delay." : ""}
+            </span>
           </div>
 
           <div className="text-[11px] text-surface-600 dark:text-surface-300 flex flex-wrap gap-x-4 gap-y-1">

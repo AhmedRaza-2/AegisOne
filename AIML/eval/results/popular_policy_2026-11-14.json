@@ -1,0 +1,97 @@
+{
+  "tag": "2026-11-14",
+  "url_sets": {
+    "legit_popular": {
+      "legacy": {
+        "n": 498,
+        "warn": 0.028112449799196786,
+        "block": 0.028112449799196786
+      },
+      "page_aware": {
+        "n": 498,
+        "warn": 0.028112449799196786,
+        "block": 0.004016064257028112
+      }
+    },
+    "legit_web": {
+      "legacy": {
+        "n": 2000,
+        "warn": 0.008,
+        "block": 0.0045
+      },
+      "page_aware": {
+        "n": 2000,
+        "warn": 0.008,
+        "block": 0.0045
+      }
+    },
+    "phish": {
+      "legacy": {
+        "n": 599,
+        "warn": 0.9382303839732888,
+        "block": 0.8981636060100167
+      },
+      "page_aware": {
+        "n": 599,
+        "warn": 0.9382303839732888,
+        "block": 0.8964941569282137
+      }
+    }
+  },
+  "pages": {
+    "all": {
+      "legacy": {
+        "n_phish": 2347,
+        "n_legit": 2653,
+        "phish_warn": 0.9416276097145292,
+        "phish_block": 0.9071154665530464,
+        "legit_warn": 0.011684885035808518,
+        "legit_block": 0.005277044854881266
+      },
+      "page_aware": {
+        "n_phish": 2347,
+        "n_legit": 2653,
+        "phish_warn": 0.9446101406050277,
+        "phish_block": 0.8930549637835534,
+        "legit_warn": 0.01206181681115718,
+        "legit_block": 0.005653976630229929
+      }
+    },
+    "popular_domain": {
+      "legacy": {
+        "n_phish": 82,
+        "n_legit": 1556,
+        "phish_warn": 0.5609756097560976,
+        "phish_block": 0.5609756097560976,
+        "legit_warn": 0.0,
+        "legit_block": 0.0
+      },
+      "page_aware": {
+        "n_phish": 82,
+        "n_legit": 1556,
+        "phish_warn": 0.6463414634146342,
+        "phish_block": 0.15853658536585366,
+        "legit_warn": 0.0006426735218508997,
+        "legit_block": 0.0006426735218508997
+      }
+    },
+    "other_domain": {
+      "legacy": {
+        "n_phish": 2265,
+        "n_legit": 1097,
+        "phish_warn": 0.9554083885209713,
+        "phish_block": 0.9196467991169978,
+        "legit_warn": 0.028258887876025523,
+        "legit_block": 0.01276207839562443
+      },
+      "page_aware": {
+        "n_phish": 2265,
+        "n_legit": 1097,
+        "phish_warn": 0.9554083885209713,
+        "phish_block": 0.9196467991169978,
+        "legit_warn": 0.028258887876025523,
+        "legit_block": 0.01276207839562443
+      }
+    }
+  }
+}
