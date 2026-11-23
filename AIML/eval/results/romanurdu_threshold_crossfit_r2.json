@@ -1,0 +1,85 @@
+{
+  "n": 1000,
+  "routed_ur": 797,
+  "shipped_thresholds": {
+    "auc": 0.9990206452951551,
+    "caught": 0.9506172839506173,
+    "flagged": 0.0067226890756302525
+  },
+  "cross_fitted_by_category": {
+    "auc": 0.9978835978835978,
+    "caught": 0.9629629629629629,
+    "flagged": 0.023529411764705882,
+    "by_type": {
+      "Bank ATM Transaction Alert": {
+        "n": 55,
+        "flagged": 0.0
+      },
+      "Bank Deposit Notification": {
+        "n": 56,
+        "flagged": 0.0
+      },
+      "Bank OTP Message": {
+        "n": 143,
+        "flagged": 0.0
+      },
+      "Bank Tax Deduction Notification": {
+        "n": 64,
+        "flagged": 0.0
+      },
+      "Mobile Wallet Transfer Confirmation": {
+        "n": 143,
+        "flagged": 0.0
+      },
+      "Phishing - ATM Card Suspend Link": {
+        "n": 4,
+        "flagged": 1.0
+      },
+      "Phishing - Account Block Threat": {
+        "n": 120,
+        "flagged": 1.0
+      },
+      "Phishing - Account Freeze (FBR) Threat": {
+        "n": 45,
+        "flagged": 1.0
+      },
+      "Phishing - Account Hack Warning": {
+        "n": 31,
+        "flagged": 0.967741935483871
+      },
+      "Phishing - Government Scheme Scam": {
+        "n": 76,
+        "flagged": 0.8289473684210527
+      },
+      "Phishing - Reward/Lottery Scam": {
+        "n": 118,
+        "flagged": 0.9915254237288136
+      },
+      "Phishing - Wrong Number Refund Scam": {
+        "n": 11,
+        "flagged": 1.0
+      },
+      "Salary Credit Notification": {
+        "n": 60,
+        "flagged": 0.0
+      },
+      "Traffic Challan Notification": {
+        "n": 23,
+        "flagged": 0.6086956521739131
+      },
+      "Utility Bill Cleared Notification": {
+        "n": 5,
+        "flagged": 0.0
+      },
+      "Utility Bill Payment Reminder": {
+        "n": 46,
+        "flagged": 0.0
+      }
+    }
+  },
+  "thresholds_fitted_on_all_genuine": {
+    "suspicious": 0.41824632138013834,
+    "warn": 0.6972577399015423,
+    "block": 0.7542881066799157
+  }
+}

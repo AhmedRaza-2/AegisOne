@@ -389,6 +389,8 @@ from api.routers import behavior as _behavior
 app.include_router(_behavior.router)
 from api.routers import second_opinion as _second_opinion
 app.include_router(_second_opinion.router)
+from api.routers import benchmarks as _benchmarks
+app.include_router(_benchmarks.router)
 from api.routers import attribution as _attribution
 app.include_router(_attribution.router)
 from api.routers import executive as _executive

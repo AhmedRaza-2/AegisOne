@@ -435,3 +435,149 @@ to these times.)
 | Dashboard on Next.js 15 / React 19: type check, production build (61 pages), live screenshots with real API data | pass, no console errors |
 | Landing: type check, production build | pass |
 | npm audit (production) dashboard / landing | 0 / 0 |
+
+## 16. Against recent papers, on their own benchmarks (2026-11-22)
+
+### 16.1 Phishing websites: the PhreshPhish benchmark (AIML/eval/phreshphish_benchmark.py)
+The PhreshPhish paper (Dalton et al., arXiv 2507.10854 v2, Feb 2026) publishes 975 benchmark sets cut from its test split at
+five phishing base rates, plus the full set, and scores its baselines by mean average precision (Table 4). We scored the
+shipped URL network (v10, gte-small + character CNN, 33M parameters, the URL only) on **every** set, the paper's way: mean
+over the sets, error = maximum deviation of the 95% bootstrap interval of the mean. Only three columns of the test split are
+read (sha256, url, label); nothing in these sets was used for training, calibration or thresholds.
+
+| Mean AP (sets) | 0.05% (586) | 0.1% (296) | 0.5% (59) | 1% (29) | 5% (5) | full, 24% (1) |
+|---|---|---|---|---|---|---|
+| **AegisOne v10, URL only** | 0.604 ± 0.005 | **0.700** ± 0.005 | **0.849** ± 0.003 | **0.888** ± 0.002 | **0.947** ± 0.001 | **0.982** ± 0.001 |
+| Paper: fine-tuned GTE-large, URL + HTML | 0.605 | 0.688 | 0.835 | 0.876 | 0.938 | 0.978 |
+| Paper: Gemini 2.5 Pro zero-shot, URL + HTML | 0.100 | 0.178 | 0.484 | 0.625 | 0.838 | 0.922 |
+| Paper: FFN, URL + HTML | 0.251 | 0.337 | 0.580 | 0.681 | 0.864 | 0.961 |
+
+Precision at 90% recall, same sets: AegisOne 0.101 / 0.177 / 0.439 / 0.606 / 0.885 / 0.979 vs the paper's best (GTE)
+0.089 / 0.156 / 0.374 / 0.543 / 0.858 / 0.975 - higher at every base rate.
+
+Reading: with the link alone and a model about a tenth the size, AegisOne ties the paper's best model at the rarest base
+rate (the difference is inside the error) and beats it at every other one; it is six times better than a frontier LLM at
+0.05%. Correction to our own earlier figure: the training script averaged only the first 50 sets per base rate and reported
+0.614 at 0.05%; over all 586 it is 0.604.
+
+### 16.2 Roman Urdu, round 2 (AIML/eval/ru_r2_train.jsonl, AIML/eval/calibrate_ru_threshold.py)
+238 hand-written Roman Urdu messages (genuine / scam pairs) for the two families the first model missed most - "your
+account is hacked" warnings and government-scheme lures (BISP, Ehsaas, Kissan card, laptop schemes) - and calm-register
+scams; nobody writing them saw the test set. Retrained on Kaggle with the Siddiq 2026 set held out (as before).
+
+The first model's thresholds came from mostly machine-written messages, whose genuine half is harder than real traffic, so
+its WARN point sat high. WARN is now the 1% point of **genuine Pakistani SMS** (the same policy as the English model),
+measured honestly with category-disjoint cross-fitting: the Siddiq set is split by message type, thresholds are fitted on the
+genuine messages of the other types, and each type is scored by a threshold that never saw it.
+
+| 1,000 Pakistani SMS (Siddiq 2026), same protocol for both | Round 1 | **Round 2** |
+|---|---|---|
+| AUC (served path: English model + Roman Urdu model) | 0.985 | **0.998** |
+| Scams caught | 79.0% | **96.3%** |
+| Genuine messages flagged | 3.9% | **2.4%** |
+| "Account hacked" warnings caught | 25.8% | **96.8%** |
+| Government-scheme lures caught | 42.1% | **82.9%** |
+| Genuine e-challan notices flagged | 100% | 60.9% |
+
+At the first model's own (generated-data) thresholds the gain shows only in ranking (AUC 0.987 -> 0.999, scams caught at 1%
+false alarms 71.6% -> 96.0%). Weak spot left: genuine e-challan notices (traffic fines with a payment link) are still flagged in
+14 of 23 when the threshold has never seen one (all 23 in round 1). The Siddiq set now also sets the threshold, so future figures on it must keep
+using cross-fitting. Weights stored as float16 like every other model (236 MB).
+
+### 16.3 Bug found: the keyword floor bypassed the bank-alert rule
+Re-running ScamGuardBench on the shipped default showed genuine transaction alerts flagged in 31% of cases, not the 0% of
+section 15.2: the keyword fast path (`AEGIS_FAST_SCAN_MODE`, on by default) floored them at 0.9 and the independent-channel
+rule was skipped whenever it did. The rule now applies after the floor as well (a notice with no link, number, account or
+reply cannot phish whatever its words). Test: `api/tests/test_safe_channel_floor.py`.
+
+| ScamGuardBench v0.2, shipped default, M1 round 3 | Before the fix | After |
+|---|---|---|
+| English: scams caught | 95.3% | 95.3% |
+| English: genuine look-alikes flagged | 9.1% | **5.9%** |
+| Genuine bank transaction alerts flagged (58, both languages) | 31.0% | **6.9%** |
+
+All four alerts still flagged are Romanian (a language the product does not support; the rule's wording is English): the
+English genuine transaction alerts are now flagged in 0 cases.
+
+### 16.4 Scams rewritten by an AI (AIML/eval/llm_rewrite_text.py)
+Ahmed & Pourmoafi 2026 (arXiv 2607.18429) report that fine-tuned DistilBERT and TF-IDF + LR fall from ~98% to ~64% when
+phishing is rewritten adversarially. Our character-level gate (section 13) did not cover this, so we wrote 100 rewrites of 95
+scams in the register that evades detectors - calm, formal or friendly, no urgency, no "verify / suspended / winner" - with
+the malicious request unchanged (`AIML/eval/llm_rewrites_en.jsonl`, written by Claude, used for testing only).
+
+| At WARN | As written | Rewritten |
+|---|---|---|
+| M1 round 3 (shipped until now), text model alone | 98.9% | **78.0%** |
+| Served path (text model + every link scored by the URL model) | - | 83.0% |
+
+(The served figure is pessimistic: many rewrites keep the benchmark's `example.com` placeholder links, and example.com is a
+popular registered domain, so the URL model correctly gives it reputation.)
+
+Weakest families: family emergencies 40%, investment 56%, tech support 57%, sign-in requests 65%. The drop (21 points) is
+smaller than the paper's (34), but it is the largest gap we know of in the text model.
+
+**Round 4, rejected by the gate.** First attempt at adversarial training: Qwen2.5-7B wrote 3,102 calm-register messages as
+genuine / scam pairs (`AIML/message/kaggle/gen_evasive_en.py`), 2,821 kept after a label-noise filter (883 scams, 1,938
+genuine). M1 retrained on them:
+
+| | M1 round 3 | M1 round 4 |
+|---|---|---|
+| AI-rewritten scams caught at its own WARN | 78.0% | 75.0% |
+| SMS WARN threshold (raw probability) | 0.55 | 0.82 |
+| Threshold-free, against one fixed genuine pool (504): AUC | 0.920 | 0.949 |
+| ... rewrites caught at that pool's 5% false-alarm point | 71% | 61% |
+
+The calm genuine half taught the model that a calm tone means genuine, and its machine-written genuine messages (some
+with look-alike links, i.e. label noise) pushed the 1%-false-alarm point up. Not shipped.
+
+**Round 5, rejected by the gate.** Following the attack itself: Qwen2.5-7B rewrote 1,666 training scams calmly with the same
+request (`AIML/message/kaggle/gen_rewrites_en.py`), 1,341 kept; round 4's calm genuine half removed; only scams added.
+
+| | M1 round 3 (shipped) | M1 round 5 |
+|---|---|---|
+| AI-rewritten scams caught, text model alone (gate: >= 90%) | 78.0% | 85.0% |
+| ... served path (links scored too) | 83.0% | 89.0% |
+| Family-emergency rewrites caught | 40% | 80% |
+| ScamGuardBench English: scams caught | 95.3% | 97.6% |
+| ScamGuardBench English: genuine look-alikes flagged (gate: no rise) | 5.9% | 6.8% |
+| Hand-written genuine e-mails flagged (gate: rise <= 1 point) | 0.0% | **8.9%** |
+
+Better on the attack it was trained for, but below the 90% bar and with new false alarms on genuine e-mail, so round 3
+stays. Bank sign-in requests are the weakest family (65.2%): the rewrites name a bank and link somewhere else, which
+is a brand / link-domain mismatch rather than a wording problem. Section 16.6 handles that with a rule instead of training.
+
+### 16.6 Brand / link mismatch rule (AIML/message/brand_link.py)
+Idea taken from reference-based detectors (Phishpedia, PhishIntention, commercial e-mail filters): a message that names a
+bank or service and asks the reader to act on a link that is not that organisation's website is raised to WARN
+(floor 0.51, `AEGIS_BRAND_LINK_FLOOR`, 0 = off). Narrow by design: whole-word brand names (31 Pakistani and global brands),
+shortened links skipped, another organisation's official domain accepted, and the message must ask for something.
+Same scoring as before, M1 round 3 with and without the rule:
+
+| | without | with |
+|---|---|---|
+| AI-rewritten scams caught, text model alone | 78.0% | 80.0% |
+| ... bank sign-in family | 65.2% | 69.6% |
+| ... served path (links scored too) | 83.0% | 83.0% |
+| Handwritten SMS, India SMS, UCI SMS, mail sets (1,190 genuine) | unchanged | unchanged |
+| ScamGuardBench: scams caught / genuine look-alikes flagged | 84.6% / 6.1% | 84.6% / 6.1% |
+
+No false alarm was added on any regression set; the gain is small (2 of 100 rewrites) and the 90% rewrite bar is still not
+met, so this is a robustness improvement, not a fix. Kept because it costs nothing measured and explains itself
+("names Bank Alfalah but the link goes to ..."). Unit tests: api/tests/test_brand_link.py. The e-mail path does not use the rule.
+
+### 16.5 Verification (2026-11-22)
+| Check | Result |
+|---|---|
+| Backend unit tests (`python -m pytest api/tests`) | **123 passed** |
+| Assistant edge-function tests (`node --experimental-strip-types --test supabase/functions/assistant/tests/*.test.mjs`) | **178 / 178** |
+| Shared assistant tests (`frontend/shared-assistant`) | 66 / 67, see below |
+| Landing: type check, production build | pass |
+| Dashboard: type check | pass |
+| Registration check against the live project (read only) | OK |
+
+The one shared-assistant failure ("receiver disconnects when opener closes or stops sending heartbeats") is the local
+test runner, not the product: on Node 22.13.1 the mocked clock ignores `clearInterval` called inside the interval's own
+callback (a ten-line test of just that fires 5 times instead of once), so the old heartbeat timer keeps firing in the test.
+The product code clears its timer (`frontend/shared-assistant/src/companion.ts`, `disconnect()`). The package's own test
+script uses `--test-isolation`, which Node 22.13 does not accept (it only knows `--experimental-test-isolation`); run the
+suite on a newer Node.

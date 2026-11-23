@@ -3,7 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { BookOpen, ArrowRight, ShieldCheck, Server, MessageCircle } from 'lucide-react';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
-import { PRICING_PLANS } from '../config/pricingConfig';
+import { PRICING_PLANS, MIN_SEATS, PILOT_MONTHS, pkr, pkrShort } from '../config/pricingConfig';
 
 const sections = [
   ['assistant-overview', 'What is AegisOne?'], ['assistant-features', 'Product capabilities'],
@@ -33,7 +33,6 @@ export default function DocsPage() {
     const id = legacy[hash.slice(1)] || hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, [hash]);
-  const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 
   return <div className="min-h-screen bg-[#F6FAFD] text-[#0A1931]">
     <SiteHeader />
@@ -60,13 +59,13 @@ export default function DocsPage() {
             <a href="/#demo" className="inline-flex items-center gap-2 font-semibold text-[#3D6C90]">Try the interactive product preview <ArrowRight size={15} /></a>
           </GuideSection>
           <GuideSection id="assistant-pricing" title="Plans and prices">
-            <p>Published website prices are in US dollars. Annual prices are the total billed for a year.</p>
+            <p>Prices are per person per month, in Pakistani rupees. Every active AegisOne account is one seat, so an office pays only for the people it protects (minimum {MIN_SEATS} seats). Every organization starts with a free {PILOT_MONTHS}-month pilot; nothing is charged until it ends.</p>
             <div className="overflow-x-auto rounded-xl border border-slate-200"><table className="w-full text-sm text-left">
-              <caption className="sr-only">Published AegisOne subscription plans</caption>
-              <thead className="bg-slate-50 text-slate-700"><tr><th scope="col" className="p-3">Plan</th><th scope="col" className="p-3">Employees</th><th scope="col" className="p-3">Monthly</th><th scope="col" className="p-3">Per year</th></tr></thead>
-              <tbody className="divide-y divide-slate-200">{PRICING_PLANS.map(plan => <tr key={plan.id}><th scope="row" className="p-3 font-semibold text-slate-800">{plan.name}</th><td className="p-3 whitespace-nowrap">{plan.id === 'enterprise' ? '1,001+' : `${plan.minEmployees.toLocaleString('en-US')}–${plan.maxEmployees.toLocaleString('en-US')}`}</td><td className="p-3">{money(plan.monthlyPrice)}</td><td className="p-3">{money(plan.annualPrice)}</td></tr>)}</tbody>
+              <caption className="sr-only">AegisOne plans, per person per month</caption>
+              <thead className="bg-slate-50 text-slate-700"><tr><th scope="col" className="p-3">Plan</th><th scope="col" className="p-3">Team size</th><th scope="col" className="p-3">Billed yearly</th><th scope="col" className="p-3">Billed monthly</th><th scope="col" className="p-3">One-time setup</th></tr></thead>
+              <tbody className="divide-y divide-slate-200">{PRICING_PLANS.map(plan => <tr key={plan.id}><th scope="row" className="p-3 font-semibold text-slate-800">{plan.name}</th><td className="p-3 whitespace-nowrap">{plan.seatRangeLabel}</td><td className="p-3 whitespace-nowrap">{plan.fromPrice ? 'from ' : ''}{pkr(plan.annualRate)}</td><td className="p-3 whitespace-nowrap">{plan.monthlyRate === null ? 'Yearly only' : pkr(plan.monthlyRate)}</td><td className="p-3">{plan.onboarding.minimum === 0 && plan.onboarding.perSeat === 0 ? 'None (self-setup)' : plan.onboarding.perSeat > 0 ? `${pkr(plan.onboarding.perSeat)} per person, minimum ${pkr(plan.onboarding.minimum)}` : `from ${pkrShort(plan.onboarding.minimum)}`}</td></tr>)}</tbody>
             </table></div>
-            <p>The assistant can compare plans using your approximate team size. Confirm custom terms, support commitments, endpoint allowances and required integrations with the team before purchase.</p>
+            <p>Example: 40 people on Business, billed yearly, cost {pkr(400 * 40)} a month ({pkrShort(400 * 40 * 12)} a year) plus one-time onboarding of {pkr(50000)}. Sales tax on services is added where it applies. Confirm custom terms and required integrations with the team before purchase.</p>
             <Link to="/register" className="inline-flex items-center gap-2 font-semibold text-[#3D6C90]">Register your organization <ArrowRight size={15} /></Link>
           </GuideSection>
           <GuideSection id="assistant-deployment" title="Deploy your organization’s services">

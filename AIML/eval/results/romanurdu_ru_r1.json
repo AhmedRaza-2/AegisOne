@@ -1,0 +1,73 @@
+{
+  "tag": "ru_r1",
+  "n": 1000,
+  "auc": 0.9870152505446623,
+  "phishing_caught": 0.7358024691358025,
+  "legit_flagged": 0.011764705882352941,
+  "by_type": {
+    "Bank ATM Transaction Alert": {
+      "n": 55,
+      "flagged": 0.0
+    },
+    "Bank Deposit Notification": {
+      "n": 56,
+      "flagged": 0.0
+    },
+    "Bank OTP Message": {
+      "n": 143,
+      "flagged": 0.0
+    },
+    "Bank Tax Deduction Notification": {
+      "n": 64,
+      "flagged": 0.0
+    },
+    "Mobile Wallet Transfer Confirmation": {
+      "n": 143,
+      "flagged": 0.0
+    },
+    "Phishing - ATM Card Suspend Link": {
+      "n": 4,
+      "flagged": 1.0
+    },
+    "Phishing - Account Block Threat": {
+      "n": 120,
+      "flagged": 1.0
+    },
+    "Phishing - Account Freeze (FBR) Threat": {
+      "n": 45,
+      "flagged": 1.0
+    },
+    "Phishing - Account Hack Warning": {
+      "n": 31,
+      "flagged": 0.45161290322580644
+    },
+    "Phishing - Government Scheme Scam": {
+      "n": 76,
+      "flagged": 0.4473684210526316
+    },
+    "Phishing - Reward/Lottery Scam": {
+      "n": 118,
+      "flagged": 0.5932203389830508
+    },
+    "Phishing - Wrong Number Refund Scam": {
+      "n": 11,
+      "flagged": 1.0
+    },
+    "Salary Credit Notification": {
+      "n": 60,
+      "flagged": 0.0
+    },
+    "Traffic Challan Notification": {
+      "n": 23,
+      "flagged": 0.30434782608695654
+    },
+    "Utility Bill Cleared Notification": {
+      "n": 5,
+      "flagged": 0.0
+    },
+    "Utility Bill Payment Reminder": {
+      "n": 46,
+      "flagged": 0.0
+    }
+  }
+}

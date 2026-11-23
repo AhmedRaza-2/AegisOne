@@ -1,0 +1,174 @@
+{
+  "available": true,
+  "updated": "2026-11-22",
+  "phreshphish": {
+    "title": "Phishing websites: the PhreshPhish benchmark",
+    "source": "Dalton et al., PhreshPhish, arXiv 2507.10854 v2 (Feb 2026), Table 4",
+    "note": "Mean average precision over every benchmark set at each phishing base rate (586 / 296 / 59 / 29 / 5 sets and the full set). AegisOne reads the link only; every model in the paper also reads the page HTML. Nothing in these sets was used for training or thresholds.",
+    "base_rates": [
+      "0.05%",
+      "0.1%",
+      "0.5%",
+      "1%",
+      "5%",
+      "24% (full)"
+    ],
+    "n_benchmarks": [
+      586,
+      296,
+      59,
+      29,
+      5,
+      1
+    ],
+    "models": [
+      {
+        "name": "AegisOne URL model (URL only)",
+        "ours": true,
+        "ap": [
+          0.6035791814677524,
+          0.6998427736966751,
+          0.8485838409528476,
+          0.8874928239682033,
+          0.9466052830830293,
+          0.982021028989106
+        ],
+        "ap_err": [
+          0.004665547702101702,
+          0.004575155202667713,
+          0.003422277746193081,
+          0.002432337513464944,
+          0.000983804361060825,
+          0.0009258666591797082
+        ],
+        "p_at_r90": [
+          0.10090802227860247,
+          0.17682567178440808,
+          0.43935612240108524,
+          0.6054699664706026,
+          0.8851037685830228,
+          0.9793648973976843
+        ]
+      },
+      {
+        "name": "GTE (fine-tuned gte-large, URL+HTML)",
+        "ours": false,
+        "ap": [
+          0.605,
+          0.6879,
+          0.8354,
+          0.8762,
+          0.9382,
+          0.9779
+        ],
+        "p_at_r90": [
+          0.0891,
+          0.1563,
+          0.3736,
+          0.5426,
+          0.8576,
+          0.9746
+        ]
+      },
+      {
+        "name": "LLM (Gemini-2.5-Pro zero-shot, URL+HTML)",
+        "ours": false,
+        "ap": [
+          0.1003,
+          0.178,
+          0.4839,
+          0.6252,
+          0.8383,
+          0.9216
+        ],
+        "p_at_r90": [
+          0.039,
+          0.0722,
+          0.2606,
+          0.4147,
+          0.7861,
+          0.9352
+        ]
+      },
+      {
+        "name": "FFN (char n-grams + features, URL+HTML)",
+        "ours": false,
+        "ap": [
+          0.2511,
+          0.3368,
+          0.5798,
+          0.6813,
+          0.864,
+          0.9607
+        ],
+        "p_at_r90": [
+          0.0163,
+          0.0316,
+          0.1319,
+          0.2339,
+          0.6137,
+          0.9045
+        ]
+      },
+      {
+        "name": "Linear (char n-grams + features, URL+HTML)",
+        "ours": false,
+        "ap": [
+          0.223,
+          0.3191,
+          0.5825,
+          0.6841,
+          0.861,
+          0.9551
+        ],
+        "p_at_r90": [
+          0.0149,
+          0.0298,
+          0.1223,
+          0.2191,
+          0.595,
+          0.8957
+        ]
+      }
+    ]
+  },
+  "rewrite": {
+    "title": "Scams rewritten by an AI to sound calm and official",
+    "source": "Ahmed & Pourmoafi 2026, arXiv 2607.18429 (adversarial rewriting of phishing)",
+    "note": "100 scams rewritten without urgency or alarm words, keeping the malicious request; written by a different AI than the one that made the training data. The paper's figures are on its own e-mail data, so compare the size of the drop, not the exact numbers.",
+    "rows": [
+      {
+        "name": "AegisOne text model, before adversarial training",
+        "clean": 0.9894736842105263,
+        "rewritten": 0.78
+      },
+      {
+        "name": "Fine-tuned DistilBERT / TF-IDF + LR (paper, its own data)",
+        "clean": 0.98,
+        "rewritten": 0.64,
+        "approximate": true
+      }
+    ]
+  },
+  "roman_urdu": {
+    "title": "Pakistani SMS in Roman Urdu",
+    "source": "Siddiq 2026, Zenodo 10.5281/zenodo.21810885 (1,000 Pakistani SMS, CC BY 4.0); no published model results",
+    "note": "Never used to train either model. WARN sits at 1% false alarms on genuine Pakistani SMS, measured with category-disjoint cross-fitting: the threshold is fitted on other kinds of message than the ones scored. Caught = scams flagged; flagged = genuine messages wrongly flagged.",
+    "rows": [
+      {
+        "name": "Roman Urdu model, round 1",
+        "ours": false,
+        "auc": 0.985185185185185,
+        "caught": 0.7901234567901234,
+        "flagged": 0.03865546218487395
+      },
+      {
+        "name": "Roman Urdu model, round 2",
+        "ours": true,
+        "auc": 0.9978835978835978,
+        "caught": 0.9629629629629629,
+        "flagged": 0.023529411764705882
+      }
+    ]
+  }
+}

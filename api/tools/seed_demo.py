@@ -13,6 +13,7 @@ Honesty rules this script keeps:
 
 Run inside the backend container:
     docker exec -it aegisone-backend python -m api.tools.seed_demo --org <ORG_ID> [--days 30] [--people 24]
+    docker exec -it aegisone-backend python -m api.tools.seed_demo --org <ORG_ID> --existing   # use the real people already in the org
     docker exec -it aegisone-backend python -m api.tools.seed_demo --org <ORG_ID> --remove
 """
 import argparse
@@ -73,7 +74,7 @@ def _score_messages(msgs):
     return {t: float(mo._predict_text_sync(t).get("phishing_probability") or 0.0) for t, _ in msgs}
 
 
-async def seed(org: str, days: int, people: int, rng: random.Random):
+async def seed(org: str, days: int, people: int, rng: random.Random, existing: bool = False):
     from sqlalchemy.future import select
     from api.database.db import async_session
     from api.database.models import (CredentialEvent, Department, Device, EmailSecurityEvent, Incident, Organization,
@@ -91,7 +92,7 @@ async def seed(org: str, days: int, people: int, rng: random.Random):
         if not (await db.execute(select(Organization).where(Organization.id == org))).scalar_one_or_none():
             raise SystemExit(f"Organisation {org!r} does not exist on this server.")
         deps = {}
-        for name in DEPARTMENTS:
+        for name in ([] if existing else DEPARTMENTS):
             d = (await db.execute(select(Department).where(Department.organization_id == org, Department.name == name))).scalar_one_or_none()
             if not d:
                 d = Department(organization_id=org, name=name, code=f"demo-{name[:3].upper()}")
@@ -100,7 +101,18 @@ async def seed(org: str, days: int, people: int, rng: random.Random):
             deps[name] = d
         staff = []
         pw = hash_password(secrets.token_urlsafe(24))      # demo people cannot sign in
-        for i in range(people):
+        if existing:
+            # attach the activity to the people who are already in this organisation (everyone except the admin)
+            staff = list((await db.execute(select(User).where(User.organization_id == org, User.role != "admin", User.is_active == True,  # noqa: E712
+                                                              ~User.email.like(f"%@{DEMO_DOMAIN}")))).scalars())
+            if not staff:
+                raise SystemExit("No existing employees or managers in this organisation.")
+            print(f"using the {len(staff)} existing people:", ", ".join(u.email for u in staff), flush=True)
+            for u in staff:
+                db.add(Device(device_id=f"demo-dev-{u.id}", organization_id=org, user_id=u.id, browser="Chrome",
+                              browser_version="131", os=rng.choice(["Windows 11", "Windows 10", "macOS 15"]), extension_version="2.4.0",
+                              status="active", last_seen=datetime.utcnow()))
+        for i in range(0 if existing else people):
             first, last = FIRST[i % len(FIRST)], rng.choice(LAST)
             dep = DEPARTMENTS[i % len(DEPARTMENTS)]
             email = f"{first.lower()}.{last.lower()}{i}@{DEMO_DOMAIN}"
@@ -155,7 +167,7 @@ async def seed(org: str, days: int, people: int, rng: random.Random):
                     text, _ = rng.choice(MESSAGES)
                     p = msg_scores[text]
                     db.add(EmailSecurityEvent(scan_id=f"demo-mail-{uuid.uuid4().hex[:12]}", user_id=u.id, organization_id=org,
-                                              department_id=str(u.department_id),
+                                              department_id=u.department_id,
                                               scanned_at=now - timedelta(days=day, hours=rng.randint(0, 9)), risk_score=int(round(p * 100)),
                                               verdict="phishing" if p >= 0.51 else "safe", decision="warn" if p >= 0.51 else "allow",
                                               severity="high" if p >= 0.76 else "medium" if p >= 0.51 else "low",
@@ -165,7 +177,7 @@ async def seed(org: str, days: int, people: int, rng: random.Random):
         risky_seen.sort(key=lambda r: r[3])
         for k, (u, url, p, t, sid) in enumerate(risky_seen[:: max(1, len(risky_seen) // 14)]):
             resolved = t < now - timedelta(days=3)
-            db.add(Incident(incident_id=f"demo-INC-{uuid.uuid4().hex[:6].upper()}", scan_id=sid, reported_by_id=u.id,
+            db.add(Incident(incident_id=f"demo-INC-{uuid.uuid4().hex[:6].upper()}", scan_id=None, reported_by_id=u.id,
                             severity="high" if p >= 0.6 else "medium", status="resolved" if resolved else "open",
                             notes=f"Reported from the browser: {urlparse(url).hostname}", created_at=t + timedelta(minutes=5),
                             resolved_at=t + timedelta(hours=rng.randint(1, 20)) if resolved else None,
@@ -211,13 +223,14 @@ def main():
     ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--people", type=int, default=24)
     ap.add_argument("--remove", action="store_true")
+    ap.add_argument("--existing", action="store_true", help="put the activity on the organisation's existing employees instead of creating demo people")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
 
     async def run():
         from api.database.db import engine
         try:
-            await (remove(a.org) if a.remove else seed(a.org, a.days, a.people, random.Random(a.seed)))
+            await (remove(a.org) if a.remove else seed(a.org, a.days, a.people, random.Random(a.seed), a.existing))
         finally:
             await engine.dispose()      # otherwise the driver's thread keeps the process alive
     asyncio.run(run())

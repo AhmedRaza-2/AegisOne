@@ -1,12 +1,11 @@
 {
   "arch": "message_m1",
-  "temperature": 1.5611264328074976,
+  "temperature": 1.711099434525216,
   "thresholds": {
     "sms": {
-      "suspicious": 0.695715349280992,
-      "warn": 0.9460898406979379,
-      "block": 0.9778675691039832,
-      "legit_n": 320
+      "suspicious": 0.41837254613637914,
+      "warn": 0.6972088563442227,
+      "block": 0.754311800539493
     }
   },
   "base_model": "intfloat/multilingual-e5-small",
@@ -23,9 +22,17 @@
     "authority_claim",
     "link_mismatch"
   ],
-  "trained": "2026-11-14",
-  "fit_n": 4507,
+  "trained": "2026-11-22",
+  "fit_n": 4717,
   "holdout_source": "siddiq",
   "data": "aegisone-message-data (see AIML/eval/export_message_data.py)",
-  "variant": "holdout (trained without the Siddiq set)"
+  "thresholds_generated_data": {
+    "sms": {
+      "suspicious": 0.5782538577246483,
+      "warn": 0.9183294169878895,
+      "block": 0.9799651308905515,
+      "legit_n": 333
+    }
+  },
+  "thresholds_source": "5% / 1% / 0.1% points of the genuine Siddiq 2026 Pakistani SMS routed to this model (AIML/eval/calibrate_ru_threshold.py; measured with category-disjoint cross-fitting)"
 }

@@ -1,0 +1,82 @@
+{
+  "tag": "m1_r5",
+  "n": 977,
+  "auc": 0.9591775681979515,
+  "scam_recall": 0.8456140350877193,
+  "legit_false_alarm": 0.057803468208092484,
+  "by_subset": {
+    "standard": {
+      "n": 598,
+      "scam_recall": 0.8531746031746031,
+      "false_alarm": 0.057803468208092484
+    },
+    "hard": {
+      "n": 33,
+      "scam_recall": 0.7878787878787878,
+      "false_alarm": null
+    },
+    "legit_confusable": {
+      "n": 346,
+      "scam_recall": null,
+      "false_alarm": 0.057803468208092484
+    }
+  },
+  "by_language": {
+    "ro": {
+      "n": 367,
+      "scam_recall": 0.6521739130434783,
+      "false_alarm": 0.03968253968253968
+    },
+    "en": {
+      "n": 610,
+      "scam_recall": 0.9764705882352941,
+      "false_alarm": 0.06818181818181818
+    }
+  },
+  "legit_by_class": {
+    "bank_otp": {
+      "n": 66,
+      "false_alarm": 0.0
+    },
+    "bank_txn_alert": {
+      "n": 58,
+      "false_alarm": 0.06896551724137931
+    },
+    "courier_notification": {
+      "n": 78,
+      "false_alarm": 0.02564102564102564
+    },
+    "family_money_request": {
+      "n": 56,
+      "false_alarm": 0.10714285714285714
+    },
+    "govt_notification": {
+      "n": 62,
+      "false_alarm": 0.0
+    },
+    "marketing_promo": {
+      "n": 56,
+      "false_alarm": 0.07142857142857142
+    },
+    "otp_never_share": {
+      "n": 52,
+      "false_alarm": 0.038461538461538464
+    },
+    "refund_confirmation": {
+      "n": 46,
+      "false_alarm": 0.0
+    },
+    "subscription_receipt": {
+      "n": 66,
+      "false_alarm": 0.030303030303030304
+    },
+    "untagged": {
+      "n": 88,
+      "false_alarm": 0.20454545454545456
+    },
+    "utility_reminder": {
+      "n": 64,
+      "false_alarm": 0.03125
+    }
+  }
+}

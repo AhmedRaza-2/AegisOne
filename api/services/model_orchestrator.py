@@ -419,6 +419,23 @@ def _independent_channel_cap(text: str, intents: dict | None, prob: float, reaso
     return prob
 
 
+BRAND_LINK_FLOOR = float(os.environ.get("AEGIS_BRAND_LINK_FLOOR", "0.51"))
+
+
+def _brand_link_floor(text: str, intents: dict | None, prob: float, reasons: list) -> float:
+    """A message that names an organisation and asks the reader to act on a link that is not that organisation's own site
+    is raised to WARN whatever its tone (AIML/message/brand_link.py; measured in docs/TEST_REPORT.md s16.6).
+    AEGIS_BRAND_LINK_FLOOR=0 turns it off."""
+    if BRAND_LINK_FLOOR <= 0 or prob >= BRAND_LINK_FLOOR:
+        return prob
+    from AIML.message.brand_link import brand_link_mismatch
+    hit, why = brand_link_mismatch(text, intents)
+    if hit:
+        reasons.insert(0, why)
+        return BRAND_LINK_FLOOR
+    return prob
+
+
 def _m1_risk(channel: str, sender: str, subject: str, body: str, history=None, kind: str = "email", model: dict | None = None):
     """(risk on the product scale, {intent: probability}) from M1. 0.35 / 0.51 / 0.76 = suspicious / WARN / BLOCK, the
     1%- and 0.1%-false-alarm points of THIS channel's legitimate traffic. An organisation's own retrained v2 head
@@ -1109,13 +1126,14 @@ def _predict_text_v2(text: str) -> dict:
         x = h.design([text or ""], _v2_featurizer("text")(text)[None, :])
         prob = float(h.risk_from_design(x)[0])   # product scale, as for e-mail
         intents, reasons = None, _v2_explain(h, x[0])
-    floored = False
     if fast is not None and fast.get("prediction") == "phishing" and TEXT_RULE_FLOOR > 0:
         prob = max(prob, TEXT_RULE_FLOOR)
         reasons += [w for w in (fast.get("xai_words") or []) if w not in reasons]
-        floored = True
-    if not floored:
-        prob = _independent_channel_cap(text or "", intents, prob, reasons)
+    # The keyword floor also fires on genuine bank alerts ("transaction ... verify ... immediately"). A notice that gives the
+    # reader no link, number, account or reply to act on cannot phish whatever its words, so the cap applies after the
+    # floor too (before 2026-11-22 the floor skipped it and the shipped default flagged 31% of genuine transaction alerts).
+    prob = _independent_channel_cap(text or "", intents, prob, reasons)
+    prob = _brand_link_floor(text or "", intents, prob, reasons)
     is_phish = prob >= 0.5
     return {
         "prediction": "phishing" if is_phish else "legitimate",

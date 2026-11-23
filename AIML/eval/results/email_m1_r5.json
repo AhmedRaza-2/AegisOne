@@ -1,0 +1,37 @@
+{
+  "tag": "m1_r5",
+  "n": 1676,
+  "sets": {
+    "handwritten": {
+      "n": 176,
+      "phish": 120,
+      "legit": 56,
+      "auc": 0.9888392857142857,
+      "recall_at_0.5": 0.9333333333333333,
+      "false_alarm_at_0.5": 0.08928571428571429,
+      "tpr_at_pooled_fpr_0.01": 0.975,
+      "threshold_0.01": 0.462,
+      "tpr_at_pooled_fpr_0.001": 0.9083333333333333,
+      "threshold_0.001": 0.5072
+    },
+    "legacy_ham": {
+      "n": 500,
+      "phish": 0,
+      "legit": 500,
+      "false_alarm_at_0.5": 0.0
+    },
+    "llmgen_gpt": {
+      "n": 1000,
+      "phish": 500,
+      "legit": 500,
+      "auc": 0.9999160000000001,
+      "recall_at_0.5": 0.982,
+      "false_alarm_at_0.5": 0.002,
+      "tpr_at_pooled_fpr_0.01": 0.998,
+      "threshold_0.01": 0.462,
+      "tpr_at_pooled_fpr_0.001": 0.962,
+      "threshold_0.001": 0.5072
+    }
+  },
+  "pooled_legit_n": 1056
+}

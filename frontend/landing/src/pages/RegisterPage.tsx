@@ -10,7 +10,7 @@ import {
 import { registerOrganization, isRegistrationInFlight } from '../lib/org-service';
 import { supabase } from '../lib/supabase';
 import { getRegistrationErrorMessage } from '../lib/registration-errors';
-import { PRICING_PLANS, getPlanByEmployeeCount, getPlanById, isValidPlan } from '../config/pricingConfig';
+import { PRICING_PLANS, PlanId, MIN_SEATS, MAX_SELF_SERVICE_SEATS, PILOT_MONTHS, clampSeats, getPlanById, isValidPlan, planFitsSeats, suggestPlan, quote, pkr, pkrShort } from '../config/pricingConfig';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const INDUSTRIES = [
@@ -42,11 +42,6 @@ const ALL_COUNTRIES = [
   'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
 ];
 
-const EMP_RANGES = [
-  { label: '1 – 100 Employees', value: 100 },
-  { label: '101 – 1000 Employees', value: 500 },
-  { label: '1000+ Employees', value: 1000 },
-];
 
 // ─── Country Dial Codes ───────────────────────────────────────────────────────
 const COUNTRY_DIAL_CODES: Record<string, string> = {
@@ -293,6 +288,8 @@ export default function RegisterPage() {
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
+  const [planId, setPlanId] = useState<PlanId>('business');
+  const [seatsText, setSeatsText] = useState('40');
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [registeredEmail, setRegisteredEmail] = useState(''); // '' = not done, email = show success screen
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -339,7 +336,7 @@ export default function RegisterPage() {
   const [form, setForm] = useState({
     name: '',
     industry: '',
-    employee_count: 100,
+    employee_count: 40,
     country: '',
     admin_name: '',
     admin_email: '',
@@ -360,16 +357,34 @@ export default function RegisterPage() {
       setBillingCycle(billingParam);
     }
 
+    const seatsParam = parseInt(params.get('seats') || '', 10);
+    const seats = Number.isFinite(seatsParam) ? clampSeats(seatsParam) : null;
+    if (seats !== null) {
+      setForm(prev => ({ ...prev, employee_count: seats }));
+      setSeatsText(String(seats));
+    }
     if (isValidPlan(planParam)) {
-      const initialPlan = getPlanById(planParam);
-      setForm(prev => ({ ...prev, employee_count: initialPlan.apiValue }));
+      setPlanId(getPlanById(planParam).id);
+    } else if (seats !== null) {
+      setPlanId(suggestPlan(seats).id);
     }
   }, []);
 
-  // Derive active package tier dynamically from employee_count (real-time bi-directional sync)
-  const activePlan = useMemo(() => {
-    return getPlanByEmployeeCount(form.employee_count);
-  }, [form.employee_count]);
+  // The seats chosen here become the licence's seat limit, so an office pays only for the people it protects.
+  const activePlan = getPlanById(planId);
+  const activeQuote = useMemo(
+    () => quote(activePlan, form.employee_count, billingCycle),
+    [activePlan, form.employee_count, billingCycle]
+  );
+  const updateSeats = (text: string) => {
+    setSeatsText(text);
+    const n = parseInt(text, 10);
+    if (!Number.isFinite(n)) return;
+    const seats = clampSeats(n);
+    setForm(p => ({ ...p, employee_count: seats }));
+    // Starter covers up to 50 people: move a bigger team to Business instead of leaving an impossible choice.
+    if (planId !== 'enterprise' && !planFitsSeats(getPlanById(planId), seats)) setPlanId(suggestPlan(seats).id);
+  };
 
   // ── Emoji stripper ────────────────────────────────────────────────────────
   const stripEmoji = (str: string): string =>
@@ -860,49 +875,82 @@ export default function RegisterPage() {
                         />
                       </Field>
 
-                      {/* Single Unified Protection Plan & Organization Size Selector */}
-                      <Field label="Security Package & Workforce Scale" icon={<Users className="w-3 h-3 text-[#4A6D8C]" />}>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                          {EMP_RANGES.map(r => {
-                            const plan = getPlanByEmployeeCount(r.value);
-                            const isSelected = form.employee_count === r.value;
-                            const price = billingCycle === 'annual' ? plan.annualEquivalentMonthly : plan.monthlyPrice;
-
-                            return (
-                              <button
-                                type="button"
-                                key={r.value}
-                                onClick={() => setForm(p => ({ ...p, employee_count: r.value }))}
-                                className={`p-3.5 rounded-xl border transition-all text-left flex flex-col justify-between relative cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-gradient-to-b from-blue-50/80 to-white border-[#4A7FA7] ring-2 ring-[#4A7FA7]/20 shadow-sm'
-                                    : 'bg-[#F6FAFD] border-[#E1EBF2] hover:border-[#4A7FA7]/50 hover:bg-white text-slate-700'
-                                }`}
-                              >
-                                {isSelected && (
-                                  <div className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-[#4A7FA7] text-white flex items-center justify-center">
-                                    <Check className="w-3 h-3" />
+                      {/* Plan, team size and price: the team size becomes the licence's seat limit */}
+                      <Field label="Plan and team size" icon={<Users className="w-3 h-3 text-[#4A6D8C]" />}>
+                        <div className="space-y-3 pt-1">
+                          <div role="radiogroup" aria-label="Plan" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            {PRICING_PLANS.map(plan => {
+                              const isSelected = planId === plan.id;
+                              const fits = plan.id === 'enterprise' || planFitsSeats(plan, form.employee_count);
+                              const rate = billingCycle === 'monthly' && plan.monthlyRate !== null ? plan.monthlyRate : plan.annualRate;
+                              return (
+                                <button
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={isSelected}
+                                  key={plan.id}
+                                  disabled={!fits}
+                                  onClick={() => setPlanId(plan.id)}
+                                  className={`p-3.5 rounded-xl border transition-colors text-left flex flex-col justify-between relative cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A7FA7] ${
+                                    isSelected
+                                      ? 'bg-gradient-to-b from-blue-50/80 to-white border-[#4A7FA7] ring-2 ring-[#4A7FA7]/20 shadow-sm'
+                                      : 'bg-[#F6FAFD] border-[#E1EBF2] hover:border-[#4A7FA7]/50 hover:bg-white text-slate-700'
+                                  }`}
+                                >
+                                  {isSelected && (
+                                    <div className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-[#4A7FA7] text-white flex items-center justify-center">
+                                      <Check className="w-3 h-3" aria-hidden="true" />
+                                    </div>
+                                  )}
+                                  <div>
+                                    <span className={`text-xs font-extrabold block mb-1 ${isSelected ? 'text-[#4A7FA7]' : 'text-[#0A1931]'}`}>{plan.name}</span>
+                                    <span className="text-xs font-semibold text-slate-600 block mb-2">{plan.seatRangeLabel}</span>
                                   </div>
-                                )}
-
-                                <div>
-                                  <div className="flex items-center gap-1.5 mb-1">
-                                    <span className={`text-xs font-extrabold ${isSelected ? 'text-[#4A7FA7]' : 'text-[#0A1931]'}`}>
-                                      {plan.name}
-                                    </span>
+                                  <div className="border-t border-[#E1EBF2]/80 pt-2 w-full">
+                                    <span className="text-sm font-extrabold text-[#0A1931] tabular-nums">{plan.fromPrice ? 'from ' : ''}{pkr(rate)}</span>
+                                    <span className="text-[10px] font-normal text-slate-600 whitespace-nowrap"> / person / mo</span>
                                   </div>
-                                  <span className="text-xs font-semibold text-slate-600 block mb-2">
-                                    {r.label}
-                                  </span>
-                                </div>
+                                </button>
+                              );
+                            })}
+                          </div>
 
-                                <div className="border-t border-[#E1EBF2]/80 pt-2 flex items-baseline justify-between w-full">
-                                  <span className="text-sm font-extrabold text-[#0A1931]">${price}<span className="text-[10px] font-normal text-slate-500">/mo</span></span>
-                                  <span className="text-[10px] text-slate-600 font-medium">{billingCycle === 'annual' ? 'Billed annually' : 'Monthly'}</span>
-                                </div>
-                              </button>
-                            );
-                          })}
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                            <label htmlFor="seats" className="text-xs font-semibold text-slate-700 shrink-0">People to protect</label>
+                            <input
+                              id="seats"
+                              type="number"
+                              inputMode="numeric"
+                              min={MIN_SEATS}
+                              max={MAX_SELF_SERVICE_SEATS}
+                              value={seatsText}
+                              onChange={(e) => updateSeats(e.target.value)}
+                              onBlur={() => setSeatsText(String(form.employee_count))}
+                              className={inputCls + ' sm:w-32 tabular-nums'}
+                            />
+                            <div role="group" aria-label="Billing cycle" className="bg-[#F0F5FA] p-1 rounded-lg flex items-center gap-1 border border-[#E1EBF2] sm:ml-auto self-start">
+                              {(['annual', 'monthly'] as const).map(c => (
+                                <button
+                                  key={c}
+                                  type="button"
+                                  aria-pressed={billingCycle === c}
+                                  onClick={() => setBillingCycle(c)}
+                                  className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#4A7FA7] ${billingCycle === c ? 'bg-[#0A1931] text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                                >
+                                  {c === 'annual' ? 'Yearly' : 'Monthly'}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] text-slate-600 leading-relaxed" aria-live="polite">
+                            Estimate for <strong className="text-[#0A1931]">{form.employee_count}</strong> people on {activePlan.name}:{' '}
+                            <strong className="text-[#0A1931]">{activePlan.fromPrice ? 'from ' : ''}{pkr(activeQuote.monthlyTotal)}</strong> a month
+                            {' '}({activePlan.fromPrice ? 'from ' : ''}{pkrShort(activeQuote.yearlyTotal)} a year
+                            {activeQuote.onboardingFee > 0 ? `, plus one-time ${activePlan.id === 'enterprise' ? 'setup from' : 'onboarding'} ${pkrShort(activeQuote.onboardingFee)}` : ', no setup fee'}
+                            {activeQuote.billingAdjusted ? ', yearly licence only' : ''}).
+                            {' '}Free {PILOT_MONTHS}-month pilot first: nothing is charged until it ends. Your licence allows this many active accounts.
+                          </p>
                         </div>
                       </Field>
                     </>

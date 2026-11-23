@@ -102,7 +102,7 @@ test('prompt carries only reviewed source IDs and bounds six history messages to
   assert.ok(prompt.sourceIds.includes('pricing')); assert.ok(prompt.messages.length <= 8);
   assert.ok(prompt.messages.slice(1, -1).reduce((sum, m) => sum + new TextEncoder().encode(m.content).length, 0) <= 1024);
   assert.ok(reserveTokenCount(prompt.messages) >= 1200);
-  assert.equal(prompt.messages[0].content.includes('$699 annually'), true);
+  assert.equal(prompt.messages[0].content.includes('PKR 400 billed yearly'), true);
 });
 test('public CORS is capability-only; preflight never invokes the database', async () => {
   const f = fixture(); const response = await f.handler(new Request('https://example.test/functions/v1/assistant/sessions', { method: 'OPTIONS', headers: { Origin: 'http://unknown-customer.test:3002' } }));

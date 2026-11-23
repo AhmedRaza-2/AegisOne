@@ -39,7 +39,7 @@ test('each structured request describes only the current spoken language', async
 test('a short team-size follow-up retains the reviewed plan facts', () => {
   const prompt = buildPrompt('200 employees', 'en', context, [{ message: 'Which plan fits my team?', answer: 'How many employees do you have?' }]);
   assert.ok(prompt.sourceIds.includes('pricing'));
-  assert.match(prompt.messages[0].content, /Growth Defense/);
+  assert.match(prompt.messages[0].content, /Business 10\+ people/);
 });
 
 test('a new launch-date question keeps reviewed unknowns without anchoring deployment history', () => {

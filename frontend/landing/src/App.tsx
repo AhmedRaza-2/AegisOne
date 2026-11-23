@@ -226,8 +226,8 @@ export default function App() {
       <main className="flex-1" id="main-content">
         <div className="animate-fadeIn">
           <div id="assistant-hero"><HeroSection
-            onSelectPlan={(planId, billingCycle) => {
-              navigate(`/register?plan=${planId}&billing=${billingCycle}`);
+            onSelectPlan={(planId, billingCycle, seats) => {
+              navigate(`/register?plan=${planId}&billing=${billingCycle}&seats=${seats}`);
             }}
           /></div>
           <SectionServices />

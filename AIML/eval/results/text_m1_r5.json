@@ -1,0 +1,43 @@
+{
+  "tag": "text_m1_r5",
+  "n": 1900,
+  "sets": {
+    "handwritten_sms": {
+      "n": 200,
+      "phish": 110,
+      "legit": 90,
+      "auc": 1.0,
+      "recall_at_0.5": 0.9818181818181818,
+      "false_alarm_at_0.5": 0.0,
+      "tpr_at_pooled_fpr_0.01": 0.990909090909091,
+      "threshold_0.01": 0.3909,
+      "tpr_at_pooled_fpr_0.001": 0.9636363636363636,
+      "threshold_0.001": 0.6911
+    },
+    "india_sms": {
+      "n": 600,
+      "phish": 300,
+      "legit": 300,
+      "auc": 1.0,
+      "recall_at_0.5": 0.9966666666666667,
+      "false_alarm_at_0.5": 0.0,
+      "tpr_at_pooled_fpr_0.01": 1.0,
+      "threshold_0.01": 0.3909,
+      "tpr_at_pooled_fpr_0.001": 0.9966666666666667,
+      "threshold_0.001": 0.6911
+    },
+    "uci_sms": {
+      "n": 1100,
+      "phish": 300,
+      "legit": 800,
+      "auc": 0.9879500000000001,
+      "recall_at_0.5": 0.9066666666666666,
+      "false_alarm_at_0.5": 0.0025,
+      "tpr_at_pooled_fpr_0.01": 0.9433333333333334,
+      "threshold_0.01": 0.3909,
+      "tpr_at_pooled_fpr_0.001": 0.8466666666666667,
+      "threshold_0.001": 0.6911
+    }
+  },
+  "pooled_legit_n": 1190
+}

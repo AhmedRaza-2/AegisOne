@@ -1,0 +1,85 @@
+{
+  "n": 1000,
+  "routed_ur": 797,
+  "shipped_thresholds": {
+    "auc": 0.9870152505446623,
+    "caught": 0.7333333333333333,
+    "flagged": 0.011764705882352941
+  },
+  "cross_fitted_by_category": {
+    "auc": 0.985185185185185,
+    "caught": 0.7901234567901234,
+    "flagged": 0.03865546218487395,
+    "by_type": {
+      "Bank ATM Transaction Alert": {
+        "n": 55,
+        "flagged": 0.0
+      },
+      "Bank Deposit Notification": {
+        "n": 56,
+        "flagged": 0.0
+      },
+      "Bank OTP Message": {
+        "n": 143,
+        "flagged": 0.0
+      },
+      "Bank Tax Deduction Notification": {
+        "n": 64,
+        "flagged": 0.0
+      },
+      "Mobile Wallet Transfer Confirmation": {
+        "n": 143,
+        "flagged": 0.0
+      },
+      "Phishing - ATM Card Suspend Link": {
+        "n": 4,
+        "flagged": 1.0
+      },
+      "Phishing - Account Block Threat": {
+        "n": 120,
+        "flagged": 1.0
+      },
+      "Phishing - Account Freeze (FBR) Threat": {
+        "n": 45,
+        "flagged": 1.0
+      },
+      "Phishing - Account Hack Warning": {
+        "n": 31,
+        "flagged": 0.25806451612903225
+      },
+      "Phishing - Government Scheme Scam": {
+        "n": 76,
+        "flagged": 0.42105263157894735
+      },
+      "Phishing - Reward/Lottery Scam": {
+        "n": 118,
+        "flagged": 0.847457627118644
+      },
+      "Phishing - Wrong Number Refund Scam": {
+        "n": 11,
+        "flagged": 1.0
+      },
+      "Salary Credit Notification": {
+        "n": 60,
+        "flagged": 0.0
+      },
+      "Traffic Challan Notification": {
+        "n": 23,
+        "flagged": 1.0
+      },
+      "Utility Bill Cleared Notification": {
+        "n": 5,
+        "flagged": 0.0
+      },
+      "Utility Bill Payment Reminder": {
+        "n": 46,
+        "flagged": 0.0
+      }
+    }
+  },
+  "thresholds_fitted_on_all_genuine": {
+    "suspicious": 0.8888979882001876,
+    "warn": 0.9537968075275421,
+    "block": 0.9640434406399726
+  }
+}

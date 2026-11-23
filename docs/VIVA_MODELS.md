@@ -140,15 +140,18 @@ It is **not** neural fine-tuning of the whole network (that stays a vendor job o
 |---|---|---|
 | PhishFuzzer, arXiv 2511.21448 | Sender/link metadata cut false alarms; use three classes (phish / spam / valid) | metadata yes; **3 classes not built** |
 | AURA, arXiv 2609.19873 | Feed each link's risk into the text encoder; route uncertain cases | **not built** |
-| Ahmed & Pourmoafi, arXiv 2607.18429 | 98% clean accuracy falls to ~64% under adversarial rewriting | **adversarial gate not built** |
+| Ahmed & Pourmoafi, arXiv 2607.18429 | 98% clean accuracy falls to ~64% under adversarial rewriting | **test built** (100 AI-rewritten scams: ours 98.9% -> 78.0%, TEST_REPORT s16.4); two adversarial-training rounds rejected by the pre-set gate (round 5: rewrites 78 -> 85% but genuine e-mail false alarms 0 -> 8.9%); brand/link rule added instead (78 -> 80%, no new false alarms, s16.6) |
+| PhreshPhish, arXiv 2507.10854 v2 (Feb 2026) | Benchmark: 975 sets at 0.05-5% base rates; best model fine-tuned GTE-large on URL + HTML | **we run their benchmark**: URL only, 33M parameters, ties their best at 0.05% (0.604 vs 0.605) and beats it at every other base rate; 6x Gemini 2.5 Pro at 0.05% (TEST_REPORT s16.1) |
 | Cross-corpus fragility (BDCC 2026) | single-corpus models are fragile | done (leave-one-source-out) |
 | SecureNet 2406.06663 / counter-scam 2606.01475 | small fine-tuned encoder beats zero-shot LLM on false alarms | our choice |
 | Teacher-student SMS 2602.10869, COVA 2604.11752 | LLM-written training data is an accepted method | the only paper basis for our generated data |
 | KnowPhish (USENIX Security 2024), PhishAgent (AAAI 2025) | brand-knowledge / reference-based URL detection | basis of the brand engine; not a full copy |
 
 Most text-side papers are arXiv preprints or journals; we found no top-conference paper on exactly this text problem - say so.
-**Done:** one English-only text model (no blend). **Planned next:** three classes (scam / promotion / genuine), URL risk of each
-link as an input, uncertainty routing, an adversarial rewriting test as a release gate, human-written bank-alert data.
+**Done:** one English-only text model (no blend); an AI-rewriting robustness test (s16.4); the PhreshPhish benchmark run on all
+975 sets (s16.1); Roman Urdu round 2 (96.3% / 2.4% on Pakistani SMS, s16.2); the bank-alert rule now also applies after the
+keyword floor (s16.3); the brand/link mismatch rule (s16.6). **Planned next:** adversarial training that passes the gate (round 5 failed it),
+three classes (scam / promotion / genuine), URL risk of each link as an input, uncertainty routing.
 
 ## 8. Other models (do not let the examiner lead you here)
 

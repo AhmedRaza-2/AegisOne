@@ -47,7 +47,9 @@ BASE = os.environ.get("AEGIS_MSG_BASE", "BAAI/bge-small-en-v1.5")        # Engli
 PREFIX = "query: " if "e5" in BASE else ""
 OUT = os.environ.get("AEGIS_OUT", "/kaggle/working/message_m1")
 UPWEIGHT = {"llmgen_train": 3, "llmgen_short": 3, "pk_seed": 8, "transactional_seed": 4, "aegis_email_text": 1,
-            "hard_genuine": 2, "hard_scam": 2}   # look-alike genuine messages and their paired scams (gen_hard_messages.py)
+            "hard_genuine": 2, "hard_scam": 2,   # look-alike genuine messages and their paired scams (gen_hard_messages.py)
+            "evasive_genuine": 2, "evasive_scam": 2,   # round 4: calm-register pairs (gen_evasive_en.py), adversarial training
+            "rewrite_scam": 2}   # round 5: training scams rewritten to evade by an LLM (gen_rewrites_en.py)
 
 
 def log(*a):

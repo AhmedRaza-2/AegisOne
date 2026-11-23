@@ -1,14 +1,46 @@
+/**
+ * AegisOne pricing — one source of truth for the landing page, registration, docs and the assistant.
+ *
+ * Model (see docs/BUSINESS_MODEL.md):
+ *  - Priced per protected person (seat) per month, in Pakistani rupees.
+ *  - Every active AegisOne account is one seat; the licence's seat limit (`allowed_users`) is the
+ *    number of seats chosen at registration, so an office pays only for the people it protects.
+ *  - Yearly billing is the base price; paying month to month costs 20% more.
+ *  - Every organisation starts with a free 2-month pilot. Nothing is charged during the pilot.
+ */
+
+export type PlanId = 'starter' | 'business' | 'enterprise';
+export type BillingCycle = 'monthly' | 'annual';
+
+export const CURRENCY = 'PKR';
+/** Smallest billable team: below this, support costs more than the licence earns. */
+export const MIN_SEATS = 10;
+/** Largest number accepted on the self-service form; bigger teams talk to us. */
+export const MAX_SELF_SERVICE_SEATS = 5000;
+/** Month-to-month costs this much more than paying yearly. */
+export const MONTHLY_PREMIUM = 0.2;
+export const PILOT_MONTHS = 2;
+
 export interface PricingPlan {
-  id: 'starter' | 'growth' | 'enterprise';
+  id: PlanId;
   name: string;
   tagline: string;
-  employeeRangeLabel: string;
-  minEmployees: number;
-  maxEmployees: number;
-  apiValue: number; // Integer employee_count sent to backend
-  monthlyPrice: number;
-  annualPrice: number; // Discounted annual rate per year
-  annualEquivalentMonthly: number; // Monthly cost when billed annually
+  /** Rupees per person per month when billed yearly (the headline price). */
+  annualRate: number;
+  /** Rupees per person per month when billed month to month (null: yearly only). */
+  monthlyRate: number | null;
+  /** True when the rate is a starting point and the final price is quoted. */
+  fromPrice?: boolean;
+  minSeats: number;
+  maxSeats: number | null;
+  seatRangeLabel: string;
+  onboarding: {
+    label: string;
+    /** One-time rupees per person, charged when the paid licence starts (never during the pilot). */
+    perSeat: number;
+    minimum: number;
+  };
+  support: string;
   popular?: boolean;
   badge?: string;
   features: string[];
@@ -18,94 +50,149 @@ export interface PricingPlan {
 export const PRICING_PLANS: PricingPlan[] = [
   {
     id: 'starter',
-    name: 'Starter Shield',
-    tagline: 'Ideal for small teams and emerging startups.',
-    employeeRangeLabel: '1 – 100 Employees',
-    minEmployees: 1,
-    maxEmployees: 100,
-    apiValue: 100,
-    monthlyPrice: 20,
-    annualPrice: 150, // ~$12.50/mo equivalent
-    annualEquivalentMonthly: 12.5,
+    name: 'Starter',
+    tagline: 'Small offices that want every channel protected and can set up themselves.',
+    annualRate: 250,
+    monthlyRate: 300,
+    minSeats: MIN_SEATS,
+    maxSeats: 50,
+    seatRangeLabel: '10 – 50 people',
+    onboarding: { label: 'Self-setup through the portal, free', perSeat: 0, minimum: 0 },
+    support: 'E-mail support, next working day',
     features: [
-      'Real-time AI Phishing Detection',
-      'Browser Extension Deployment',
-      'Up to 100 Protected Endpoints',
-      'Standard Email Alerts & Telemetry',
-      'Community & Knowledgebase Support',
+      'Links, web pages, e-mails, messages and QR codes checked in real time',
+      'Browser extension for every employee',
+      'Admin dashboard, reports and incident log',
+      'English, Urdu and Roman Urdu message checks',
+      'Runs on your own server: no staff data leaves the office',
     ],
-    ctaText: 'Choose Starter',
+    ctaText: 'Start with Starter',
   },
   {
-    id: 'growth',
-    name: 'Growth Defense',
-    tagline: 'Designed for scaling organizations requiring strict compliance.',
-    employeeRangeLabel: '101 – 1000 Employees',
-    minEmployees: 101,
-    maxEmployees: 1000,
-    apiValue: 500,
-    monthlyPrice: 79,
-    annualPrice: 699, // ~$58.25/mo equivalent
-    annualEquivalentMonthly: 58.25,
+    id: 'business',
+    name: 'Business',
+    tagline: 'Growing companies that also want to train staff and see risk by department.',
+    annualRate: 400,
+    monthlyRate: 480,
+    minSeats: MIN_SEATS,
+    maxSeats: null,
+    seatRangeLabel: '10+ people',
+    onboarding: { label: 'Guided onboarding and a live awareness session', perSeat: 1500, minimum: 50000 },
+    support: 'Phone and WhatsApp support in business hours',
     popular: true,
-    badge: 'MOST POPULAR',
+    badge: 'Most chosen',
     features: [
-      'Everything in Starter Shield',
-      'Up to 1,000 Protected Endpoints',
-      'Automated Incident Remediation',
-      'SIEM & Webhook Integrations',
-      'Priority 24/7 Support with SLA',
+      'Everything in Starter',
+      'Phishing drills and short training courses',
+      'Department manager dashboards and executive summary',
+      'Behaviour alerts and models that learn from your admin’s decisions',
+      'SIEM export and webhooks',
     ],
-    ctaText: 'Choose Growth',
+    ctaText: 'Choose Business',
   },
   {
     id: 'enterprise',
-    name: 'Enterprise Guardian',
-    tagline: 'Maximum security control & dedicated cloud infrastructure.',
-    employeeRangeLabel: '1000+ Employees',
-    minEmployees: 1001,
-    maxEmployees: 99999,
-    apiValue: 1000,
-    monthlyPrice: 199,
-    annualPrice: 1799, // ~$149.90/mo equivalent
-    annualEquivalentMonthly: 149.9,
-    badge: 'ENTERPRISE GRADE',
+    name: 'Enterprise',
+    tagline: 'Banks, defence and aerospace suppliers that need an air-gapped install.',
+    annualRate: 600,
+    monthlyRate: null,
+    fromPrice: true,
+    minSeats: 100,
+    maxSeats: null,
+    seatRangeLabel: '100+ people',
+    onboarding: { label: 'On-site installation and security review', perSeat: 0, minimum: 500000 },
+    support: 'Named engineer and agreed response times',
+    badge: 'Air-gapped',
     features: [
-      'Everything in Growth Defense',
-      'Unlimited Protected Endpoints',
-      'Custom AI Model Fine-tuning',
-      'Dedicated Private Node Deployment',
-      'Dedicated Security Account Manager',
+      'Everything in Business',
+      'Works with no internet: updates delivered as images you load offline',
+      'On-site installation and hardening',
+      'Audit-ready reports for your compliance team',
+      'Yearly licence, priced on a quote',
     ],
-    ctaText: 'Choose Enterprise',
+    ctaText: 'Talk to us',
   },
 ];
 
-/**
- * Get plan by ID safely with fallback to starter
- */
+const LEGACY_IDS: Record<string, PlanId> = { growth: 'business' };
+
+function normaliseId(planId?: string | null): string {
+  const id = (planId || '').toLowerCase().trim();
+  return LEGACY_IDS[id] || id;
+}
+
+/** Plan by id, falling back to Business (the plan most offices choose). */
 export function getPlanById(planId?: string | null): PricingPlan {
-  if (!planId) return PRICING_PLANS[0];
-  const found = PRICING_PLANS.find((p) => p.id === planId.toLowerCase().trim());
-  return found || PRICING_PLANS[0];
+  return PRICING_PLANS.find((p) => p.id === normaliseId(planId)) || PRICING_PLANS[1];
 }
 
-/**
- * Validate if plan ID exists
- */
 export function isValidPlan(planId?: string | null): boolean {
-  if (!planId) return false;
-  return PRICING_PLANS.some((p) => p.id === planId.toLowerCase().trim());
+  return PRICING_PLANS.some((p) => p.id === normaliseId(planId));
 }
 
-/**
- * Get plan based on numeric employee count
- */
-export function getPlanByEmployeeCount(count: number): PricingPlan {
-  const matched = PRICING_PLANS.find((p) => p.apiValue === count);
-  if (matched) return matched;
+export function clampSeats(seats: number): number {
+  if (!Number.isFinite(seats)) return MIN_SEATS;
+  return Math.min(MAX_SELF_SERVICE_SEATS, Math.max(MIN_SEATS, Math.round(seats)));
+}
 
-  if (count <= 100) return PRICING_PLANS[0];
-  if (count < 1000) return PRICING_PLANS[1];
-  return PRICING_PLANS[2];
+/** Whether a plan can be bought for this many people. */
+export function planFitsSeats(plan: PricingPlan, seats: number): boolean {
+  return seats >= plan.minSeats && (plan.maxSeats === null || seats <= plan.maxSeats);
+}
+
+/** The cheapest plan that fits a team size (Starter up to 50 people, Business above). */
+export function suggestPlan(seats: number): PricingPlan {
+  return PRICING_PLANS.find((p) => p.id !== 'enterprise' && planFitsSeats(p, seats)) || PRICING_PLANS[1];
+}
+
+export interface Quote {
+  plan: PricingPlan;
+  seats: number;
+  billing: BillingCycle;
+  /** Rupees per person per month for the chosen billing cycle. */
+  perSeatMonthly: number;
+  /** What one month costs for the whole team. */
+  monthlyTotal: number;
+  /** What a year costs for the whole team. */
+  yearlyTotal: number;
+  /** One-time onboarding fee, charged when the paid licence starts. */
+  onboardingFee: number;
+  /** True when the plan does not offer this billing cycle and yearly was used instead. */
+  billingAdjusted: boolean;
+}
+
+export function quote(planOrId: PricingPlan | PlanId, seatsIn: number, billing: BillingCycle): Quote {
+  const plan = typeof planOrId === 'string' ? getPlanById(planOrId) : planOrId;
+  const seats = clampSeats(seatsIn);
+  const useMonthly = billing === 'monthly' && plan.monthlyRate !== null;
+  const perSeatMonthly = useMonthly ? (plan.monthlyRate as number) : plan.annualRate;
+  const monthlyTotal = perSeatMonthly * seats;
+  const onboardingFee = Math.max(plan.onboarding.minimum, plan.onboarding.perSeat * seats);
+  return {
+    plan,
+    seats,
+    billing: useMonthly ? 'monthly' : 'annual',
+    perSeatMonthly,
+    monthlyTotal,
+    yearlyTotal: monthlyTotal * 12,
+    onboardingFee,
+    billingAdjusted: billing === 'monthly' && !useMonthly,
+  };
+}
+
+/** "PKR 12,500" — whole rupees, Pakistani digit grouping is not used so figures read the same everywhere. */
+export function pkr(value: number): string {
+  return `PKR ${Math.round(value).toLocaleString('en-US')}`;
+}
+
+/** Short form for large sums: "PKR 4.8 lakh", "PKR 1.2 crore". */
+export function pkrShort(value: number): string {
+  if (value >= 1e7) return `PKR ${(value / 1e7).toFixed(value % 1e7 === 0 ? 0 : 1)} crore`;
+  if (value >= 1e5) return `PKR ${(value / 1e5).toFixed(value % 1e5 === 0 ? 0 : 1)} lakh`;
+  return pkr(value);
+}
+
+/** Tier label for an organisation of a given size (used by the vendor's registry view). */
+export function tierForSeats(seats: number): string {
+  return suggestPlan(seats).name;
 }

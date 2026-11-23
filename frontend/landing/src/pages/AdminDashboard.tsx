@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabaseAdmin } from '../lib/supabaseAdmin';
 import { hasTrustedSuperAdminRole } from '../lib/admin-access';
 import ModelHubPanel from '../components/ModelHubPanel';
+import { tierForSeats } from '../config/pricingConfig';
 
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -426,15 +427,9 @@ export default function AdminDashboard() {
                 </tr>
               ) : filteredOrgs.map(org => {
                 const empCount = org.employee_count || 0;
-                let tier = 'Starter Tier';
-                let tierColor = 'bg-blue-50 text-blue-700 border-blue-200';
-                if (empCount > 500) {
-                  tier = 'Enterprise Max';
-                  tierColor = 'bg-blue-50 text-blue-700 border-blue-200';
-                } else if (empCount > 100) {
-                  tier = 'Business Pro';
-                  tierColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                }
+                // Seats chosen at registration; Starter fits up to 50 people, Business above.
+                const tier = tierForSeats(empCount);
+                const tierColor = empCount > 50 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200';
 
                 return (
                   <tr key={org.id} className="hover:bg-slate-50 transition-colors">
@@ -448,7 +443,7 @@ export default function AdminDashboard() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <p className="font-bold text-slate-900 text-xs">{empCount} Employees</p>
+                      <p className="font-bold text-slate-900 text-xs">{empCount} seats</p>
                       <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full border mt-1 ${tierColor}`}>
                         {tier}
                       </span>

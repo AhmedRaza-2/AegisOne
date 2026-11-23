@@ -65,6 +65,7 @@ Last updated 2026-11-02. Sections 3 and 4 are now the second half of the message
 | Training | Kaggle T4 x2, 3 epochs, batch 64, lr 3e-5 encoder / 1e-3 heads, fp16, loss = cross-entropy + 0.3 x intent BCE. Thresholds per channel at 1% / 0.1% false alarms; weights stored in fp16 (224 MB) |
 | Serving | **Blend**: risk = mean(M1, v2 head). M1 alone ranks as well as v2 but is over-confident outside its training corpora; the blend keeps v2's calibration and, because the v2 head is what organisation retraining (8.11) updates, keeps retraining effective. E-mail WARN uses M1's 0.1%-false-alarm point (`AEGIS_M1_EMAIL_STRICT`). Switch: `AEGIS_MESSAGE_ENGINE` = `ensemble` (default) / `m1` / `v2` |
 | Held-out result | Trained without CEAS-08: AUC 0.9994 on it (1.9% false alarms). Intent heads recover the lexicon intents with AUC 0.80-0.998 on unseen messages. Full before/after in `docs/TEST_REPORT.md` sections 3-4 |
+| Adversarial robustness | AI-rewritten scams: 98.9% caught as written, 80% after calm AI rewriting (text model alone; TEST_REPORT s16.4). Adversarial-training round 5 was rejected by the pre-set gate (genuine e-mail false alarms rose). Mitigation shipped instead: brand/link-mismatch rule (`AIML/message/brand_link.py`, s16.6) |
 | Known weaknesses | Small modern-phishing and Pakistani training sets (1.8k / 0.7k rows); 2 of 56 legitimate hand-written mails flagged; the intents come from lexicons, not human labels (weak labels: the intent heads inherit their blind spots); no conversation context yet; no header authentication (SPF/DKIM/DMARC) learned |
 
 ---
@@ -74,14 +75,15 @@ Last updated 2026-11-02. Sections 3 and 4 are now the second half of the message
 - The image model (screenshots/QR images) was not retrained or audited in this work.
 
 
-## Roman Urdu / Urdu text model (M1-RU, 2026-11-15)
+## Roman Urdu / Urdu text model (M1-RU, round 2, 2026-11-22)
 
 | Field | Value |
 |---|---|
 | Task | Scam / phishing vs legitimate for SMS and chat written in Roman Urdu or Urdu (messages the English filter rejects) |
 | Network | Same as M1 (`AIML/message/net.py`): `intfloat/multilingual-e5-small` fully fine-tuned + 54 structural features + 9 intent heads |
-| Data | 4,899 messages written by Qwen2.5-7B-Instruct as genuine/scam pairs in 11 Pakistani categories (`AIML/message/kaggle/gen_roman_urdu.py`), 180 Pakistani seed SMS. 90% Roman Urdu, 10% Urdu script (the Urdu-script part is weaker text) |
-| Training | Kaggle 2 x T4, 4 epochs, thresholds at 1% / 0.1% false alarms on a 10% calibration split |
-| Independent test | Siddiq 2026 (1,000 real Pakistani SMS, 405 scams; never trained on): AUC 0.987, scams caught 73.6%, genuine flagged 1.2% (product path) |
-| Weak | "account hacked" warnings (6% caught), government-scheme lures (38%); Urdu script; real data is small. Organisation retraining (8.11) on verified reports is how it improves |
-| Serving | float32 on CPU (int8 dynamic quantisation measured at AUC 0.945, so it is not used for this model) |
+| Data | 4,899 messages written by Qwen2.5-7B-Instruct as genuine/scam pairs in 11 Pakistani categories (`AIML/message/kaggle/gen_roman_urdu.py`), 180 Pakistani seed SMS, and (round 2) 238 hand-written genuine/scam pairs for "account hacked" warnings, government-scheme lures and calm-register scams (`AIML/eval/ru_r2_train.jsonl`, weighted 4x). 90% Roman Urdu, 10% Urdu script (the Urdu-script part is weaker text) |
+| Training | Kaggle T4, 4 epochs, Siddiq 2026 held out entirely (`--holdout-source siddiq`) |
+| Thresholds | WARN / BLOCK at 1% / 0.1% false alarms on **genuine Pakistani SMS** (the genuine half of Siddiq 2026), not on the machine-written calibration split, whose genuine messages are harder than real traffic (`AIML/eval/calibrate_ru_threshold.py`; the generated-data thresholds are kept in calibration.json) |
+| Independent test | Siddiq 2026 (1,000 Pakistani SMS, 405 scams; never trained on), product path, category-disjoint cross-fitting of the threshold: **AUC 0.998, scams caught 96.3%, genuine flagged 2.4%** (round 1 under the same protocol: 0.985 / 79.0% / 3.9%). "Account hacked" warnings 96.8% caught (round 1: 25.8%), government-scheme lures 82.9% (42.1%) |
+| Weak | Genuine e-challan notices with a payment link (61% flagged when the threshold never saw one); Urdu script; real Pakistani data is small. Organisation retraining (8.11) on verified reports is how it improves |
+| Serving | stored float16 (236 MB), run in float32 on CPU (int8 dynamic quantisation measured at AUC 0.945, so it is not used for this model) |

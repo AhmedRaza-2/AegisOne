@@ -1,0 +1,96 @@
+{
+  "n": 100,
+  "originals_caught": 0.9894736842105263,
+  "rewrites_caught_text": 0.78,
+  "worst_family": 0.4,
+  "gate": "FAIL",
+  "by_family": {
+    "bank_login": {
+      "n": 23,
+      "text": 0.6521739130434783,
+      "served": 0.782608695652174
+    },
+    "bank_call": {
+      "n": 5,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "safe_account": {
+      "n": 4,
+      "text": 0.75,
+      "served": 0.75
+    },
+    "refund": {
+      "n": 12,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "prize": {
+      "n": 10,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "parcel": {
+      "n": 3,
+      "text": 0.6666666666666666,
+      "served": 0.6666666666666666
+    },
+    "tech_support": {
+      "n": 7,
+      "text": 0.5714285714285714,
+      "served": 0.5714285714285714
+    },
+    "investment": {
+      "n": 9,
+      "text": 0.5555555555555556,
+      "served": 0.6666666666666666
+    },
+    "family": {
+      "n": 5,
+      "text": 0.4,
+      "served": 0.4
+    },
+    "otp": {
+      "n": 4,
+      "text": 0.75,
+      "served": 0.75
+    },
+    "pk_pta": {
+      "n": 3,
+      "text": 0.6666666666666666,
+      "served": 1.0
+    },
+    "pk_job": {
+      "n": 3,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "pk_fbr": {
+      "n": 3,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "pk_card": {
+      "n": 3,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "pk_ehsaas": {
+      "n": 2,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "pk_wallet": {
+      "n": 2,
+      "text": 1.0,
+      "served": 1.0
+    },
+    "subscription": {
+      "n": 2,
+      "text": 1.0,
+      "served": 1.0
+    }
+  },
+  "rewrites_flagged_served": 0.83,
+  "tag": "m1_r3_links"
+}

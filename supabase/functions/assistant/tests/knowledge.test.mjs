@@ -142,8 +142,8 @@ test('integration facts fit the conservative free-tier input budget without losi
 });
 
 test('compact catalog retains pricing, CSV, SMTP, privacy and rollout facts', () => {
-  for (const price of ['$20 monthly/$150 annually', '$79 monthly/$699 annually', '$199 monthly/$1,799 annually']) assert.equal(SOURCES.pricing.includes(price), true);
-  assert.match(SOURCES.pricing, /Annual prices are yearly totals/);
+  for (const price of ['PKR 250 billed yearly/PKR 300 monthly', 'PKR 400 billed yearly/PKR 480 monthly', 'from PKR 600']) assert.equal(SOURCES.pricing.includes(price), true);
+  assert.match(SOURCES.pricing, /per person per month/);
   assert.match(SOURCES.pricing, /not a negotiated quote/);
   assert.match(SOURCES['setup-structure'], /six columns: Employee ID, First Name, Last Name, Email, Department Code, Role/);
   assert.match(SOURCES['setup-structure'], /quoted commas\/line breaks/);
