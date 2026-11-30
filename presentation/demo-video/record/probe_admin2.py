@@ -1,0 +1,16 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={"width":1440,"height":810})
+    pg = ctx.new_page()
+    pg.goto("http://localhost:3002/login", wait_until="domcontentloaded"); pg.wait_for_timeout(2000)
+    pg.fill("input[type=email]","sana.malik@novalogistics.pk"); pg.fill("input[type=password]","AegisDemo#2026")
+    pg.click("button[type=submit]"); pg.wait_for_timeout(5000)
+    pg.get_by_text("Already Installed").click(); pg.wait_for_timeout(800)
+    pg.screenshot(path="shots/a_home.png")
+    pg.get_by_text("Incidents").first.click(); pg.wait_for_timeout(3500); pg.screenshot(path="shots/a_inc.png")
+    pg.locator("text=INC-").first.click(); pg.wait_for_timeout(2500); pg.screenshot(path="shots/a_inc_detail.png")
+    pg.goto("http://localhost:3002/dashboard/admin/users", wait_until="domcontentloaded"); pg.wait_for_timeout(4000); pg.screenshot(path="shots/a_users.png")
+    pg.get_by_text("Add User").first.click(); pg.wait_for_timeout(1500); pg.screenshot(path="shots/a_adduser.png")
+    print([x.evaluate("e=>e.tagName+'|'+e.type+'|'+(e.placeholder||'')+'|'+(e.name||'')") for x in pg.query_selector_all("input,select,textarea") if x.is_visible()])
+    b.close()

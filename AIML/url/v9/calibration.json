@@ -1,0 +1,14 @@
+{
+  "temperature": 1.5353206222264941,
+  "thresholds": {
+    "suspicious": 0.07772591553145952,
+    "warn": 0.3601933620448122,
+    "block": 0.9216792628193314
+  },
+  "base_model": "thenlper/gte-small",
+  "max_len": 128,
+  "trained": "2026-11-01",
+  "data": "phreshphish/phreshphish v1.0.1 (CC BY 4.0) train split (newest 5% held out) + allenai/c4 train shard URLs (ODC-BY, 5% held out), domain-disjoint from c4 validation 00000",
+  "fit_n": 767403,
+  "validation_n": 24912
+}

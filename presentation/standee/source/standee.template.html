@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AegisOne roll-up standee 2 x 5 ft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Roll-up standee, 2 x 5 ft (609.6 x 1524 mm). The stage is always 850 px wide and is scaled to the banner width when printed.
+   Roll-up safe zones: the top ~60 px sits in the rod, the bottom ~140 px is hidden in the base - nothing important lives there.
+   Flat colours, no glows or gradients: it should read as a corporate security product, not a generated poster. */
+:root {
+  --navy:#0a1931; --navy-d:#071327; --steel:#17406e;
+  --frost:#f4f7fb; --sky:#5db8ff; --sky-deep:#1f6fb5; --orange:#ff9f43; --green:#2fd18b; --green-deep:#0f8a5a;
+  --t-light:#f5f9fd; --t-light-2:#a9c3dc; --t-dark:#0a1931; --t-dark-2:#4a6d8c; --line-l:rgba(10,25,49,.14); --line-d:rgba(169,195,220,.25);
+  --f:"Outfit","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",Consolas,monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { background:#222; }
+body { font-family:var(--f); }
+.stage { position:relative; width:850px; height:{{H}}px; overflow:hidden; background:var(--navy); color:var(--t-light); margin:0 auto; }
+.abs { position:absolute; left:0; right:0; }
+svg.i { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* backgrounds (positions are set by the script at the bottom, from the real content) */
+#bg-frost { top:760px; height:900px; background:var(--frost); clip-path:polygon(0 40px,100% 0,100% 100%,0 calc(100% - 40px)); }
+#bg-bot { top:1620px; bottom:0; background:var(--navy-d); clip-path:polygon(0 0,100% 40px,100% 100%,0 100%); }
+
+.col { position:absolute; left:0; right:0; top:62px; padding:0 60px; display:flex; flex-direction:column; }
+.col > * { flex:none; }
+
+/* brand */
+.brand { display:flex; align-items:center; gap:22px; }
+.brand img { height:96px; width:auto; }
+.brand .nm { font-weight:800; font-size:58px; letter-spacing:.14em; line-height:1; }
+.brand .tg { font-size:19px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--sky); margin-top:9px; }
+
+/* hero + problem */
+h1 { font-weight:800; font-size:80px; line-height:.96; letter-spacing:-.01em; text-transform:uppercase; }
+h1 .o { color:var(--orange); }
+.lead { font-size:31px; line-height:1.28; color:var(--t-light-2); }
+.lead b { color:#fff; font-weight:600; }
+.lab { font-family:var(--mono); font-weight:700; font-size:18px; letter-spacing:.18em; text-transform:uppercase; color:var(--sky); display:flex; align-items:center; gap:14px; }
+.lab i { flex:1; height:2px; background:var(--line-d); }
+.threats { display:grid; grid-template-columns:1fr 1fr; gap:16px 36px; }
+.th { display:flex; gap:14px; align-items:flex-start; font-size:25px; line-height:1.2; font-weight:500; color:var(--t-light); }
+.th::before { content:""; flex:none; width:14px; height:14px; margin-top:8px; background:var(--orange); }
+
+/* answer (frost) */
+.tag { font-family:var(--mono); font-weight:700; font-size:22px; letter-spacing:.2em; text-transform:uppercase; color:var(--sky-deep); display:flex; align-items:center; gap:14px; }
+.tag::before { content:""; width:56px; height:5px; background:var(--sky-deep); }
+h2 { font-weight:800; font-size:80px; line-height:.98; color:var(--t-dark); letter-spacing:-.01em; }
+h2 em { font-style:normal; color:var(--sky-deep); }
+.sub { font-size:29px; line-height:1.28; color:var(--t-dark-2); font-weight:500; }
+.sub b { color:var(--t-dark); font-weight:700; }
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:34px; position:relative; }
+.steps::before { content:""; position:absolute; left:8%; right:8%; top:25px; height:3px; background:repeating-linear-gradient(90deg,var(--sky-deep) 0 14px,transparent 14px 26px); opacity:.45; }
+.step { text-align:center; position:relative; }
+.step .n { width:52px; height:52px; margin:0 auto 8px; border-radius:50%; background:var(--navy); color:#fff; font-weight:800; font-size:28px; display:grid; place-items:center; border:5px solid var(--sky); }
+.step.go .n { background:var(--green-deep); border-color:var(--green); }
+.step b { display:block; font-size:28px; font-weight:800; color:var(--t-dark); line-height:1.1; }
+.step span { display:block; margin-top:6px; font-size:21px; line-height:1.22; color:var(--t-dark-2); }
+.verdict { background:var(--navy); color:#fff; border-radius:12px; padding:13px 20px; display:flex; align-items:center; gap:18px; border-left:10px solid var(--green); }
+.verdict .bd { flex:none; background:var(--green); color:#052a1a; font-weight:800; font-size:24px; letter-spacing:.1em; padding:10px 16px; border-radius:8px; display:flex; align-items:center; gap:10px; }
+.verdict .bd .i { font-size:28px; stroke-width:2.4; }
+.verdict p { font-size:22px; line-height:1.22; font-weight:500; color:var(--t-light); }
+.verdict p b { color:var(--sky); font-weight:700; }
+.verdict p code { font-family:var(--mono); font-weight:700; font-size:19px; letter-spacing:-.03em; color:var(--orange); white-space:nowrap; }
+.verdict small { display:block; margin-top:4px; font-size:16px; letter-spacing:.08em; text-transform:uppercase; color:var(--t-light-2); }
+
+/* features (frost) */
+.lab.dk { color:var(--sky-deep); } .lab.dk i { background:var(--line-l); }
+.feats { display:grid; grid-template-columns:1fr 1fr; gap:0 34px; }
+.ft { display:flex; gap:14px; align-items:flex-start; padding:11px 0 10px; border-bottom:1.5px solid var(--line-l); }
+.ft .ck { flex:none; width:34px; height:34px; border-radius:50%; background:var(--sky-deep); color:#fff; display:grid; place-items:center; font-size:20px; margin-top:2px; }
+.ft b { display:block; font-size:24px; line-height:1.08; font-weight:800; color:var(--t-dark); }
+.ft span { display:block; margin-top:3px; font-size:18px; line-height:1.2; color:var(--t-dark-2); }
+
+/* cta + guides (navy) */
+.cta { display:flex; align-items:center; gap:30px; }
+.qr { flex:none; width:140px; height:140px; background:#fff; border-radius:10px; padding:10px; }
+.qr svg { width:100%; height:100%; display:block; }
+.cta h3 { font-size:40px; font-weight:800; line-height:1.02; color:#fff; }
+.cta h3 em { font-style:normal; color:var(--sky); }
+.price { display:block; margin-top:10px; color:#fff; font-weight:700; font-size:24px; }
+.url { margin-top:2px; font-family:var(--mono); font-weight:700; font-size:21px; letter-spacing:-.02em; color:var(--sky); }
+.guide { border-left:6px solid var(--sky); padding:2px 0 2px 20px; }
+.gl { font-family:var(--mono); font-weight:700; font-size:18px; letter-spacing:.2em; text-transform:uppercase; color:var(--sky); margin-bottom:10px; }
+.rows { display:grid; grid-template-columns:max-content 1fr; column-gap:22px; row-gap:8px; align-items:baseline; }
+.rows b { color:#fff; font-weight:800; font-size:25px; line-height:1.15; }
+.rows span { color:var(--t-light-2); font-size:20px; line-height:1.2; }
+.team { display:flex; flex-wrap:nowrap; align-items:baseline; gap:12px 16px; }
+.team b { color:#fff; font-weight:800; font-size:27px; line-height:1.15; white-space:nowrap; }
+.team i { color:var(--sky); font-style:normal; font-weight:700; font-size:22px; }
+.tech { display:flex; align-items:center; justify-content:center; gap:44px; }
+.tech svg { height:42px; width:42px; flex:none; }
+
+/* print: the 850 px stage is scaled so 850 px = the banner width ({{W}} x {{HMM}} mm) */
+@page { size:{{W}}mm {{HMM}}mm; margin:0; }
+@media print {
+  html,body { background:#071327; width:{{W}}mm; height:{{HMM}}mm; overflow:hidden; }
+  .stage { transform:scale({{SCALE}}); transform-origin:0 0; margin:0; }
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <div class="abs" id="bg-frost"></div>
+  <div class="abs" id="bg-bot"></div>
+
+  <div class="col" id="col">
+    <div class="brand">
+      <img src="{{LOGO}}" alt="AegisOne shield logo">
+      <div><div class="nm">AEGISONE</div><div class="tg">Phishing defence for organisations</div></div>
+    </div>
+
+    <h1 style="margin-top:30px">One click.<br><span class="o">Account empty.</span></h1>
+    <p class="lead" style="margin-top:16px"><b>Pakistan&rsquo;s banks and offices</b> are under attack.</p>
+
+    <div id="prob" style="margin-top:28px">
+      <div class="lab">What reaches your staff every day<i></i></div>
+      <div class="threats" style="margin-top:16px">
+        <div class="th">Fake bank e-mails</div>
+        <div class="th">&ldquo;CEO&rdquo; WhatsApp fraud</div>
+        <div class="th">Cloned login pages</div>
+        <div class="th">QR codes to fake sites</div>
+      </div>
+    </div>
+
+    <!-- answer -->
+    <div class="tag" style="margin-top:82px">The answer</div>
+    <h2 style="margin-top:10px">Meet <em>AegisOne.</em></h2>
+    <p class="sub" style="margin-top:12px">Protection that checks every <b>link, e-mail, WhatsApp message and QR code before anyone clicks.</b></p>
+
+    <div class="steps" style="margin-top:22px">
+      <div class="step"><div class="n">1</div><b>Scam arrives</b><span>E-mail, WhatsApp, web link or QR</span></div>
+      <div class="step"><div class="n">2</div><b>Shield checks it</b><span>In every Chrome: link, page and wording</span></div>
+      <div class="step go"><div class="n"><svg class="i" viewBox="0 0 24 24" style="font-size:36px;stroke-width:3"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><b>Blocked</b><span>Staff see why, in plain words</span></div>
+    </div>
+    <div class="verdict" style="margin-top:16px">
+      <div class="bd"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>BLOCKED</div>
+      <div><p>Looks like <b>HBL</b>, but the link goes to <code>hbl-corp-verify.info</code>, not hbl.com.</p><small>Example of an AegisOne explanation</small></div>
+    </div>
+
+    <!-- features -->
+    <div id="feat" style="margin-top:26px">
+      <div class="lab dk">What your company gets<i></i></div>
+      <div class="feats" style="margin-top:6px">
+        <div class="ft"><div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div><b>Your data stays with you</b><span>Runs on your own server. Nothing leaves your building.</span></div></div>
+        <div class="ft"><div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div><b>Admin in full control</b><span>Employee, Manager and Admin portals. You set the policies.</span></div></div>
+        <div class="ft"><div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div><b>Pakistan-made AI models</b><span>Our own models, trained on Pakistani scams. Urdu and Roman Urdu too.</span></div></div>
+        <div class="ft"><div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div><b>Affordable, in rupees</b><span>From PKR 250 per person per month. No dollar bills.</span></div></div>
+        <div class="ft"><div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div><b>Easy to set up</b><span>One-command install and a Chrome extension for every employee.</span></div></div>
+        <div class="ft"><div class="ck"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div><b>Training that adapts</b><span>Short courses and phishing drills, retraining for each person.</span></div></div>
+      </div>
+    </div>
+
+    <!-- cta -->
+    <div class="cta" id="cta" style="margin-top:78px">
+      <div class="qr">{{QR}}</div>
+      <div><h3>Stop the next click<br><em>before it happens.</em></h3></div>
+    </div>
+
+    <div class="guide" style="margin-top:20px">
+      <div class="gl">Supervised and mentored by</div>
+      <div class="rows">
+        <b>Dr. Ashfaq Hussain Farooqi</b><span>HOD Computer Science, Air University</span>
+        <b>M. Nadeem Ashraf</b><span>CISO, U Bank</span>
+        <b>Ms. Maryam Tauheed</b><span>Manager SE, INARA Technologies</span>
+      </div>
+    </div>
+    <div class="guide" style="margin-top:18px">
+      <div class="gl">Final-year project &middot; Air University, Islamabad</div>
+      <div class="team"><b>Ahmed Raza</b><i>&middot;</i><b>M. Muhid</b><i>&middot;</i><b>Ali Bin Mohsin</b></div>
+    </div>
+
+    <div class="tech" style="margin-top:22px">{{TECH}}</div>
+  </div>
+
+</div>
+<script>
+/* place the light panel from the real content so the diagonals never touch the text */
+document.fonts.ready.then(function () {
+  var top0 = document.getElementById('stage').getBoundingClientRect().top;
+  var y = function (id, edge) { return document.getElementById(id).getBoundingClientRect()[edge] - top0; };
+  var A = y('prob', 'bottom') + 26;                 /* frost top (right edge); left edge is 40 px lower */
+  var B = y('feat', 'bottom') + 22;                 /* navy top (left edge); right edge is 40 px lower */
+  var fr = document.getElementById('bg-frost'), bt = document.getElementById('bg-bot');
+  fr.style.top = A + 'px'; fr.style.height = (B + 40 - A) + 'px';
+  bt.style.top = B + 'px';
+  document.body.setAttribute('data-ready', '1');
+});
+</script>
+</body>
+</html>

@@ -2,6 +2,18 @@
 
 AegisOne is a comprehensive multi-modal phishing detection system built with FastAPI and PyTorch. It intelligently routes inputs (URLs, Emails, Text, Images, and Documents) through specialized AI models and aggregates their predictions into a unified risk score.
 
+## Model weights, videos and what is not in this repository
+
+* **Model weights** are too large for git, so they are attached to the GitHub release
+  [`models-2026-11-30`](https://github.com/AhmedRaza-2/AegisOne/releases/tag/models-2026-11-30).
+  After cloning, run `python scripts/download_models.py` (add `--legacy` for the old URL models, `--videos` for the
+  demo videos). Each file is SHA-256 checked and placed where the server loads it. The Docker images
+  (`ahmedraza2006/aegisone-backend`, `-dashboard`, `-landing`) already contain everything.
+* **Presentations** (pitch deck, standee, demo-video pipeline) are in `presentation/`.
+* **Not in the repository:** `.env` files (copy the `.env.example` next to each and fill in your own keys), training and
+  evaluation datasets (third-party corpora under their own licences; the export scripts in `AIML/eval/` rebuild them),
+  and per-organisation adapters created at run time.
+
 ## Architecture
 
 *   **FastAPI Gateway**: Handles concurrent requests via async endpoints.

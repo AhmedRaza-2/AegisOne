@@ -1,0 +1,23 @@
+{
+ "home": 1.77,
+ "stats_swept": 5.18,
+ "inject": 5.49,
+ "live": 10.5,
+ "depts": 12.58,
+ "incidents": 17.53,
+ "detail": 21.16,
+ "comm": 25.26,
+ "chat_sent": 33.98,
+ "models": 37.28,
+ "models2": 40.02,
+ "awareness": 43.46,
+ "exercise": 46.91,
+ "audit": 50.85,
+ "scan": 53.2,
+ "scan_done": 67.33,
+ "users": 69.27,
+ "add_filled": 79.2,
+ "user_created": 82.19,
+ "user_disabled": 88.39,
+ "_duration": 88.28
+}

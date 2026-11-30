@@ -1,0 +1,14 @@
+{
+  "temperature": 1.5498604589547262,
+  "thresholds": {
+    "suspicious": 0.09415390452820852,
+    "warn": 0.4309174200065846,
+    "block": 0.9290828911473665
+  },
+  "base_model": "thenlper/gte-small",
+  "max_len": 128,
+  "trained": "2026-11-01",
+  "data": "phreshphish/phreshphish v1.0.1 (CC BY 4.0) train split, newest 5% held out for calibration",
+  "fit_n": 527053,
+  "validation_n": 24912
+}
