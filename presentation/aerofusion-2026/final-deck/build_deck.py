@@ -374,7 +374,7 @@ foot(s, [("TAM: ", {}), ("TechSci Research 2025 (USD 2.68B in 2024 to 6.04B in 2
 # ---- 5. Competition ---------------------------------------------------------------------------------------------
 s = S[7]
 strip(s)
-head(s, "4 · Competition", "The tools offices buy today are foreign cloud services. We are not.")
+head(s, "4 · Competition", "One AegisOne replaces 2–3 foreign tools, at a third of the price.")
 cols = ["E-mail", "Browser /\nweb links", "WhatsApp", "Urdu &\nRoman Urdu", "On your\nown server", "Training\n& drills",
         "Price per user a month"]
 rows = [("Check Point Harmony Email", "AI e-mail security (ex-Avanan)", "https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-15/documents/718412/567430595658505-pricing-document-2026-01-19-1728.pdf",
@@ -413,28 +413,46 @@ for i, (name, what, link, vals) in enumerate(rows):
                align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         else:
             check(s, xc - 0.18, y + 0.21, v)
-# honest comparison: where we win, where they are stronger, what admins say
+# bottom: our edge, what a 100-person office pays, what admins say
 yb = ry0 + 0.92 + len(rows) * rh + 0.3
 bh = 10.3 - yb
-rect(s, 0.9, yb, 6.0, bh, fill=WHITE, line=GREEN, lw=2, radius=0.05)
-tb(s, 1.15, yb + 0.15, 5.6, 0.35, "WHERE AEGISONE WINS", size=12, color=GREEN, font=FB)
-tb(s, 1.15, yb + 0.52, 5.6, bh - 0.6, [[("✓  Data never leaves the office", {})], [("✓  WhatsApp and web, not only e-mail", {"space": 3})],
-                                       [("✓  Reads Urdu and Roman Urdu scams", {"space": 3})], [("✓  3–5× cheaper, billed in rupees", {"space": 3})]],
+rect(s, 0.9, yb, 5.0, bh, fill=WHITE, line=GREEN, lw=2, radius=0.05)
+tb(s, 1.15, yb + 0.15, 4.6, 0.35, "OUR EDGE", size=12, color=GREEN, font=FB)
+tb(s, 1.15, yb + 0.52, 4.6, bh - 0.6, [[("✓  Data never leaves the office", {})], [("✓  E-mail, WhatsApp and web in one", {"space": 4})],
+                                       [("✓  Understands Urdu & Roman Urdu", {"space": 4})], [("✓  Detection and training together", {"space": 4})]],
    size=14, color=NAVY)
-rect(s, 7.1, yb, 6.0, bh, fill=WHITE, line=ORANGE, lw=2, radius=0.05)
-tb(s, 7.35, yb + 0.15, 5.6, 0.35, "WHERE THEY ARE STRONGER", size=12, color=ORANGE, font=FB)
-tb(s, 7.35, yb + 0.52, 5.6, bh - 0.6, [[("•  Global threat data from millions of inboxes", {})],
-                                       [("•  Plug straight into the mail server; we check mail in the browser today", {"space": 3})],
-                                       [("•  Years of track record and certifications", {"space": 3})]], size=14, color=NAVY)
-rect(s, 13.3, yb, 5.8, bh, fill=PALE, radius=0.05)
-tb(s, 13.55, yb + 0.15, 5.4, 0.35, "WHAT IT ADMINS SAY (REDDIT r/msp)", size=12, color=BLUE, font=FB)
-tb(s, 13.55, yb + 0.52, 5.35, bh - 0.6, [[("“Avanan's phishing detection is significantly better… Avanan does not have "
-                                         "security awareness training, which is where Ironscales has the advantage.”", {})],
-                                       [("Source: r/msp thread, Avanan vs Proofpoint", {"size": 10, "color": BLUE, "space": 6,
-                                                                                    "link": "https://www.reddit.com/r/msp/comments/1c78w9n/avanan_vs_proofpoint/"})]],
-   size=13, color=NAVY, spacing=1.05)
-foot(s, [("Prices (Nov 2026; vendors quote privately): Harmony £43–80/user/yr on UK G-Cloud Jan 2026; IRONSCALES $3.89–7.29 (Capterra); "
-          "Proofpoint $3.93–8.14 (authorised reseller); Push $5 (official page). PKR 280 = USD 1. Microsoft's own Defender comes with Microsoft 365, so it is not a separate purchase.", {})])
+# cost bars
+cx0, cwid = 6.15, 7.45
+rect(s, cx0, yb, cwid, bh, fill=PALE, radius=0.05)
+tb(s, cx0 + 0.25, yb + 0.15, cwid - 0.5, 0.35, "WHAT A 100-PERSON OFFICE PAYS IN A YEAR (PKR LAKH)", size=12, color=BLUE, font=FB)
+bars = [("E-mail + browser + training\n(IRONSCALES + Push)", 41.3, GREY_L),
+        ("Check Point Harmony (e-mail)", 15.4, GREY_L),
+        ("Proofpoint Essentials (e-mail)", 13.2, GREY_L),
+        ("AegisOne (everything)", 4.8, GREEN)]
+lab_w, bar_x = 2.75, cx0 + 0.25 + 2.85
+bar_max = cx0 + cwid - 0.95 - bar_x
+row_h = (bh - 0.65) / len(bars)
+for i, (nm, v, col) in enumerate(bars):
+    y = yb + 0.58 + i * row_h
+    us = nm.startswith("AegisOne")
+    tb(s, cx0 + 0.25, y, lab_w, row_h - 0.05, nm, size=11 if "\n" in nm else 12, color=GREEN if us else NAVY,
+       font=FX if us else FB, anchor=MSO_ANCHOR.MIDDLE, spacing=0.9)
+    w = max(0.12, bar_max * v / 41.3)
+    rect(s, bar_x, y + 0.1, w, row_h - 0.25, fill=col, radius=0.25)
+    tb(s, bar_x + w + 0.1, y, 0.9, row_h - 0.05, f"{v:g}", size=14 if us else 13, color=GREEN if us else NAVY,
+       font=FX, anchor=MSO_ANCHOR.MIDDLE)
+# admins
+rect(s, 13.85, yb, 5.25, bh, fill=NAVY, radius=0.05)
+tb(s, 14.1, yb + 0.15, 4.8, 0.35, "WHAT IT ADMINS SAY (r/msp)", size=12, color=SKY, font=FB)
+tb(s, 14.1, yb + 0.52, 4.85, bh - 0.6, [[("\u201cAvanan's phishing detection is significantly better\u2026 Avanan does not have "
+                                         "security awareness training, which is where Ironscales has the advantage.\u201d", {})],
+                                       [("Offices buy detection and training separately. AegisOne is both.", {"font": FB, "color": SKY, "space": 6})],
+                                       [("Source: r/msp, Avanan vs Proofpoint", {"size": 9, "color": GREY_L, "space": 4,
+                                                                          "link": "https://www.reddit.com/r/msp/comments/1c78w9n/avanan_vs_proofpoint/"})]],
+   size=12, color=WHITE, spacing=1.02)
+foot(s, [("Lowest list tier of each vendor (Nov 2026; vendors quote privately): Harmony £43/user/yr on UK G-Cloud, Jan 2026; IRONSCALES $3.89 "
+          "($7.29 with training, Capterra); Proofpoint $3.93 (authorised reseller); Push $5 (official page). AegisOne = Business plan, PKR 400. "
+          "PKR 280 = USD 1. Microsoft Defender comes inside Microsoft 365, so it is not bought separately.", {})], y=10.42)
 
 # ---- 6. Business model ------------------------------------------------------------------------------------------
 s = S[6]
