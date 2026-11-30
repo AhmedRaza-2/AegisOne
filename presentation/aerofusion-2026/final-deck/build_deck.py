@@ -199,177 +199,160 @@ def check(s, x, y, ok, size=0.36):
 
 
 # ---------------------------------------------------------------- deck
+# Design rules: one idea per slide, few boxes, big type, lots of white space. Navy for structure, green for us,
+# orange only for the attacker / the one number to remember.
 prs = Presentation(str(TEMPLATE))
 S = list(prs.slides)                       # 11 template slides
 LOGO = logo_png()
+sup = [("Dr. Ashfaq Hussain Farooqi", "HOD Computer Science, Air University"),
+       ("M. Nadeem Ashraf", "CISO, U Bank"),
+       ("Ms. Maryam Tauheed", "Manager SE, INARA Technologies")]
 
 # ---- 1. Title ---------------------------------------------------------------------------------------------------
 s = S[0]
 strip(s, keep_photo=True)
-rect(s, 0, 1.125, 20, 8.93, fill=WHITE).fill.fore_color.rgb = WHITE
-s.shapes[-1].fill.solid()
-s.shapes[-1].fill.fore_color.rgb = WHITE
-# soften: semi-white veil over the photo
-veil = s.shapes[-1]
-veil_fill = veil.fill._xPr.find(qn("a:solidFill"))
-clr = veil_fill.find(qn("a:srgbClr"))
-clr.append(clr.makeelement(qn("a:alpha"), {"val": "82000"}))
-picture(s, LOGO, 0.95, 1.75, h=1.65)
-tb(s, 3.05, 1.78, 9, 1.0, "AegisOne", size=66, color=TITLE, font=FX)
-tb(s, 3.1, 2.85, 9, 0.5, "AI PHISHING DEFENCE", size=17, color=BLUE, font=FB)
-tb(s, 0.95, 3.95, 9.4, 1.6, [[("Stops phishing ", {}), ("before anyone clicks", {"color": ORANGE}),
+veil = rect(s, 0, 1.125, 20, 8.93, fill=WHITE)
+clr = veil.fill._xPr.find(qn("a:solidFill")).find(qn("a:srgbClr"))
+clr.append(clr.makeelement(qn("a:alpha"), {"val": "85000"}))
+picture(s, LOGO, 0.95, 1.85, h=1.55)
+tb(s, 2.95, 1.9, 8, 1.0, "AegisOne", size=62, color=TITLE, font=FX)
+tb(s, 3.0, 2.92, 8, 0.45, "AI PHISHING DEFENCE", size=16, color=BLUE, font=FB)
+tb(s, 0.95, 4.15, 9.3, 1.6, [[("Stops phishing ", {}), ("before anyone clicks", {"color": ORANGE}),
                               (", on the company's own server.", {})]], size=34, color=NAVY, font=FX, spacing=0.95)
-tb(s, 0.95, 5.6, 9.2, 0.9, "For Pakistan's offices, banks and aerospace suppliers. E-mail, WhatsApp, web links and QR "
-                          "codes, in English, Urdu and Roman Urdu.", size=17, color=GREY)
-# team + supervisors
-rect(s, 0.95, 6.75, 9.3, 2.55, fill=WHITE, line=LINE, radius=0.06)
-tb(s, 1.25, 6.95, 4.2, 0.3, "TEAM · AIR UNIVERSITY, ISLAMABAD", size=11, color=BLUE, font=FB)
-tb(s, 1.25, 7.3, 4.2, 1.4, [[("Ahmed Raza", {"font": FB})], [("M. Muhid", {"font": FB})], [("Ali Bin Mohsin", {"font": FB})]],
-   size=18, color=NAVY, spacing=1.15)
-line(s, 5.15, 7.0, 5.15, 9.05)
-tb(s, 5.4, 6.95, 4.7, 0.3, "SUPERVISED AND MENTORED BY", size=11, color=BLUE, font=FB)
-sup = [("Dr. Ashfaq Hussain Farooqi", "HOD Computer Science, Air University"),
-       ("M. Nadeem Ashraf", "CISO, U Bank"),
-       ("Ms. Maryam Tauheed", "Manager SE, INARA Technologies")]
-tb(s, 5.4, 7.3, 4.75, 2.4, [p for n, r in sup for p in ([(n, {"font": FB, "size": 15})], [(r, {"size": 12, "color": GREY})])],
+line(s, 0.95, 6.35, 10.0, 6.35, color=LINE, w=1.5)
+tb(s, 0.95, 6.6, 4.0, 0.3, "TEAM · AIR UNIVERSITY", size=11, color=BLUE, font=FB)
+tb(s, 0.95, 6.95, 4.0, 1.4, [[("Ahmed Raza", {})], [("M. Muhid", {})], [("Ali Bin Mohsin", {})]], size=18, color=NAVY,
+   font=FB, spacing=1.15)
+tb(s, 4.75, 6.6, 5.5, 0.3, "SUPERVISED AND MENTORED BY", size=11, color=BLUE, font=FB)
+tb(s, 4.75, 6.95, 5.6, 2.4, [p for n, r in sup for p in ([(n, {"font": FB, "size": 15})], [(r, {"size": 12, "color": GREY})])],
    size=15, color=NAVY, spacing=1.0)
-# real prototype screenshot
-shot = SHOTS / "phish_explain.png"
-rect(s, 10.95, 1.95, 8.35, 5.1, fill=NAVY, radius=0.04)
-picture(s, shot, 11.1, 2.1, w=8.05)
-tb(s, 10.95, 7.2, 8.35, 0.6, [[("Real prototype: ", {"font": FB, "color": NAVY}),
-                                ("AegisOne blocks a fake bank page and explains why, in plain words.", {})]],
-   size=14, color=GREY)
-label(s, 10.95, 8.15, 2.6, 0.62, "15 modules built", PALE_B, color=TITLE, size=15)
-label(s, 13.82, 8.15, 2.6, 0.62, "Tested on live attacks", PALE_B, color=TITLE, size=15)
-label(s, 16.69, 8.15, 2.6, 0.62, "Ready for pilots", PALE_B, color=TITLE, size=15)
+# a clean drawn verdict instead of a busy screenshot
+rect(s, 11.2, 2.3, 7.9, 4.75, fill=NAVY, radius=0.05)
+label(s, 11.6, 2.75, 7.1, 0.62, [[("A message says:  ", {"color": SKY, "font": F}), ("\u201cAccount suspended. Verify now\u201d", {})]],
+      RGBColor(0x12, 0x28, 0x4A), size=15, align=PP_ALIGN.LEFT, radius=0.3)
+label(s, 11.6, 3.55, 7.1, 0.62, [[("Link:  ", {"color": SKY, "font": F}), ("hbl-corp-verify.info", {"color": ORANGE})]],
+      RGBColor(0x12, 0x28, 0x4A), size=15, align=PP_ALIGN.LEFT, radius=0.3)
+label(s, 11.6, 4.55, 2.6, 0.75, "BLOCKED", GREEN, size=22, font=FX, radius=0.2)
+tb(s, 14.45, 4.5, 4.4, 1.0, "before the page opens", size=16, color=WHITE, font=FB, anchor=MSO_ANCHOR.MIDDLE)
+tb(s, 11.6, 5.55, 7.1, 1.2, [[("Why: ", {"font": FB, "color": SKY}), ("it looks like HBL, but the link goes to hbl-corp-verify.info, "
+                                                                       "not hbl.com.", {})]], size=15, color=WHITE, spacing=1.05)
+tb(s, 11.2, 7.3, 7.9, 0.5, [[("See it live:  ", {"font": FB, "color": NAVY}),
+                             ("aegis-one-n6y9.vercel.app", {"color": BLUE, "font": FB, "link": "https://aegis-one-n6y9.vercel.app/"})]],
+   size=16, color=GREY)
 
 # ---- 2. Problem -------------------------------------------------------------------------------------------------
 s = S[1]
 strip(s)
 head(s, "1 · The problem", "One click on a fake link. Money gone, data gone.")
-stats = [("150,542", "cybercrime complaints in Pakistan in 2025, and 81,996 of them were financial fraud"),
-         ("+35%", "more cybercrime in one year"),
-         ("PKR 134 crore", "average cost of one phishing breach to a company (USD 4.8M)")]
-yy = 3.05
+stats = [("150,542", "cybercrime complaints in Pakistan in 2025; 81,996 were financial fraud"),
+         ("+35%", "more cybercrime than the year before"),
+         ("Millions", "of rupees: what one successful phishing attack can cost a company")]
+yy = 3.2
 for big, small in stats:
-    rect(s, 0.9, yy, 0.12, 1.15, fill=ORANGE)
-    tb(s, 1.25, yy - 0.05, 8.6, 0.7, big, size=40, color=NAVY, font=FX)
-    tb(s, 1.27, yy + 0.68, 8.4, 0.5, small, size=15, color=GREY)
-    yy += 1.55
-# who has it / why tools fail
-tb(s, 0.9, 7.85, 9, 0.35, "WHO HAS THE PROBLEM", size=12, color=BLUE, font=FB)
-tb(s, 0.9, 8.2, 9.1, 0.9, "Every office whose staff read e-mail and WhatsApp: banks, fintech, IT exporters, and "
-                          "the aerospace and defence suppliers around NASTP.", size=16, color=NAVY)
-tb(s, 0.9, 9.15, 9.1, 0.35, "WHY TODAY'S TOOLS FALL SHORT", size=12, color=BLUE, font=FB)
-for i, t in enumerate(["Foreign cloud", "Priced in dollars", "Miss WhatsApp & QR", "No Urdu"]):
-    label(s, 0.9 + i * 2.28, 9.5, 2.13, 0.5, t, PALE_O, color=RED, size=13)
+    rect(s, 0.9, yy, 0.1, 1.2, fill=ORANGE)
+    tb(s, 1.25, yy - 0.05, 8.4, 0.75, big, size=42, color=NAVY, font=FX)
+    tb(s, 1.27, yy + 0.72, 8.2, 0.5, small, size=16, color=GREY)
+    yy += 1.75
+tb(s, 0.9, 8.6, 9.0, 0.9, [[("Who has it: ", {"font": FB, "color": NAVY}),
+                            ("banks, fintech, IT exporters and the aerospace and defence suppliers around NASTP.", {})]],
+   size=16, color=GREY)
 # aerospace evidence: the cloned SUPARCO login
-rect(s, 10.6, 3.0, 8.5, 6.95, fill=PALE, line=LINE, radius=0.03)
-tb(s, 10.95, 3.2, 7.9, 0.4, "EVEN AEROSPACE IS A TARGET", size=13, color=RED, font=FB)
-rect(s, 10.95, 3.75, 7.8, 4.25, fill=WHITE, line=LINE, radius=0.03)
-rect(s, 10.95, 3.75, 7.8, 0.55, fill=RGBColor(0xEE, 0xF1, 0xF5), radius=0.1)
+tb(s, 10.6, 3.15, 8.5, 0.4, "EVEN AEROSPACE IS A TARGET", size=13, color=RED, font=FB)
+rect(s, 10.6, 3.65, 8.5, 4.4, fill=WHITE, line=LINE, radius=0.03)
+rect(s, 10.6, 3.65, 8.5, 0.6, fill=RGBColor(0xEE, 0xF1, 0xF5), radius=0.1)
 for i, c in enumerate([RED, ORANGE, GREEN]):
-    circle(s, 11.15 + i * 0.27, 3.93, 0.17, c)
-label(s, 12.05, 3.85, 6.5, 0.36, [[("⚠  owa-suparco-gov-pk-owa-autho", {"color": RED, "font": FB}),
-                                   (".pages.dev", {"color": RED})]], WHITE, size=12, align=PP_ALIGN.LEFT,
-      radius=0.5, line=RGBColor(0xF3, 0xC4, 0xBF))
-tb(s, 11.4, 4.6, 7, 0.5, "Outlook Web App", size=22, color=RGBColor(0x0F, 0x5C, 0xB8), font=FB)
-tb(s, 11.4, 5.1, 7, 0.4, "Sign in to continue to SUPARCO mail", size=14, color=GREY)
+    circle(s, 10.82 + i * 0.27, 3.86, 0.17, c)
+label(s, 11.75, 3.77, 7.1, 0.38, [[("⚠  owa-suparco-gov-pk-owa-autho", {"color": RED, "font": FB}), (".pages.dev", {"color": RED})]],
+      WHITE, size=12, align=PP_ALIGN.LEFT, radius=0.5, line=RGBColor(0xF3, 0xC4, 0xBF))
+tb(s, 11.1, 4.55, 7.5, 0.5, "Outlook Web App", size=22, color=RGBColor(0x0F, 0x5C, 0xB8), font=FB)
+tb(s, 11.1, 5.05, 7.5, 0.4, "Sign in to continue to SUPARCO mail", size=14, color=GREY)
 for i, ph in enumerate(["name@suparco.gov.pk", "Password"]):
-    rect(s, 11.4, 5.65 + i * 0.68, 6.9, 0.52, fill=WHITE, line=LINE)
-    tb(s, 11.55, 5.75 + i * 0.68, 6, 0.4, ph, size=13, color=GREY_L)
-label(s, 11.4, 7.1, 2.2, 0.55, "Sign in", RGBColor(0x0F, 0x5C, 0xB8), size=14, radius=0.08)
-tb(s, 13.85, 7.18, 4.7, 0.5, "A copy, not the real site", size=13, color=RED, font=FB)
-tb(s, 10.95, 8.2, 7.85, 1.6, [[("2025: ", {"font": FB, "color": NAVY}),
-                                ("hackers built fake mail logins for SUPARCO and the Pakistan Airports Authority "
-                                 "to steal staff passwords. One password can open a whole organisation.", {})]],
-   size=15, color=GREY, spacing=1.05)
-foot(s, [("Sources: ", {}), ("NCCIA to National Assembly, Jan 2026", {"link": "https://profit.pakistantoday.com.pk/2026/01/17/nccia-received-over-150000-complaints-last-year-including-81000-linked-to-financial-fraud-na-told"}),
-         (" · ", {}), ("Business Recorder (+35%)", {"link": "https://www.brecorder.com/news/amp/40388687"}),
+    rect(s, 11.1, 5.6 + i * 0.68, 7.5, 0.52, fill=WHITE, line=LINE)
+    tb(s, 11.25, 5.7 + i * 0.68, 6, 0.4, ph, size=13, color=GREY_L)
+label(s, 11.1, 7.07, 2.2, 0.55, "Sign in", RGBColor(0x0F, 0x5C, 0xB8), size=14, radius=0.08)
+tb(s, 10.6, 8.3, 8.5, 1.2, "In 2025, hackers built fake mail logins for SUPARCO and the Pakistan Airports Authority "
+                         "to steal staff passwords.", size=16, color=NAVY, spacing=1.05)
+foot(s, [("Sources: ", {}), ("NCCIA to the National Assembly, Jan 2026", {"link": "https://profit.pakistantoday.com.pk/2026/01/17/nccia-received-over-150000-complaints-last-year-including-81000-linked-to-financial-fraud-na-told"}),
+         (" · ", {}), ("Business Recorder", {"link": "https://www.brecorder.com/news/amp/40388687"}),
          (" · ", {}), ("IBM Cost of a Data Breach 2025", {"link": "https://www.ibm.com/reports/data-breach"}),
-         (" · ", {}), ("Hunt.io, Operation SouthNet", {"link": "https://hunt.io/blog/operation-southnet-sidewinder-south-asia-maritime-phishing"}),
-         (" · PKR 280 = USD 1", {})])
+         (" · ", {}), ("Hunt.io, Operation SouthNet", {"link": "https://hunt.io/blog/operation-southnet-sidewinder-south-asia-maritime-phishing"})])
 
 # ---- 3. Solution ------------------------------------------------------------------------------------------------
 s = S[2]
 strip(s)
 head(s, "2 · The solution", "AegisOne checks every link before anyone clicks.")
-steps = [("1", "A scam arrives", "E-mail, WhatsApp,\nweb link or QR code", ORANGE),
-         ("2", "Chrome shield", "In every employee's\nbrowser, before the\npage opens", BLUE),
-         ("3", "Private AI", "On the company's own\nserver: link, page,\nwording, image", NAVY),
-         ("4", "Blocked + why", "Staff see the reason\nin plain words", GREEN)]
-x0, bw, gap = 0.9, 3.05, 0.6
+steps = [("1", "A scam arrives", "E-mail, WhatsApp, web link or QR code", ORANGE),
+         ("2", "Chrome shield", "On every employee's browser", BLUE),
+         ("3", "Private AI", "On the company's own server", NAVY),
+         ("4", "Blocked + why", "Explained in plain words", GREEN)]
+x0, bw, gap = 0.9, 3.95, 0.8
 for i, (n, t, d, c) in enumerate(steps):
     x = x0 + i * (bw + gap)
-    rect(s, x, 3.05, bw, 2.35, fill=WHITE, line=c, lw=2.25, radius=0.08)
-    circle(s, x + 0.25, 3.27, 0.62, c)
-    tb(s, x + 0.25, 3.28, 0.62, 0.6, n, size=22, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, x + 1.0, 3.33, bw - 1.1, 0.55, t, size=19, color=NAVY, font=FX)
-    tb(s, x + 0.25, 4.08, bw - 0.4, 1.3, d, size=14, color=GREY, spacing=1.0)
+    circle(s, x, 3.15, 0.75, c)
+    tb(s, x, 3.15, 0.75, 0.75, n, size=24, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    tb(s, x + 0.95, 3.12, bw - 0.95, 0.5, t, size=21, color=NAVY, font=FX)
+    tb(s, x + 0.95, 3.6, bw - 0.95, 0.6, d, size=14, color=GREY)
     if i < 3:
-        arrow(s, x + bw + 0.08, 4.22, x + bw + gap - 0.08, 4.22, color=GREY_L, w=3)
-# control room under the private AI
-rect(s, 0.9, 5.75, 14.0, 0.85, fill=PALE_B, radius=0.12)
-tb(s, 1.2, 5.85, 13.5, 0.65, [[("Control room  ", {"font": FX, "color": TITLE}),
-                               ("Admin and manager dashboards, incident log, phishing drills and staff training.", {})]],
-   size=16, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
-arrow(s, 9.18, 5.42, 9.18, 5.72, color=NAVY, w=2.5)
-# the "built" card at the right of the flow
-rect(s, 15.25, 3.05, 3.85, 3.55, fill=NAVY, radius=0.06)
-tb(s, 15.55, 3.25, 3.3, 0.35, "WHY IT'S DIFFERENT", size=12, color=SKY, font=FB)
-tb(s, 15.55, 3.65, 3.35, 2.9, [[("Nothing leaves the building", {"font": FB})], [("Understands Urdu and Roman Urdu", {"font": FB, "space": 8})],
-                                [("Explains every block", {"font": FB, "space": 8})], [("One tool for the whole office", {"font": FB, "space": 8})]],
-   size=15, color=WHITE, spacing=1.0)
-# proof row
-tb(s, 0.9, 6.95, 9, 0.35, "BUILT AND TESTED", size=12, color=BLUE, font=FB)
-proof = [("93.8%", "of 599 fresh, live phishing sites\nblocked or warned"),
-         ("96.3%", "of real Pakistani scam messages\ncaught, only 2.4% false alarms"),
-         ("15", "modules working, installed\nwith one command")]
+        arrow(s, x + bw - 0.05, 3.53, x + bw + gap - 0.25, 3.53, color=GREY_L, w=2.5)
+rect(s, 0.9, 4.75, 9.3, 5.36, fill=NAVY, radius=0.03)
+picture(s, SHOTS / "phish_explain.png", 1.05, 4.9, w=9.0)
+tb(s, 11.2, 4.75, 7.9, 0.35, "BUILT AND TESTED", size=12, color=BLUE, font=FB)
+proof = [("93.8%", "of 599 fresh, live phishing sites blocked or warned"),
+         ("96.3%", "of real Pakistani scam messages caught, 2.4% false alarms"),
+         ("15", "modules working: dashboards, incident log, staff training")]
 for i, (big, small) in enumerate(proof):
-    x = 0.9 + i * 3.05
-    tb(s, x, 7.3, 2.9, 0.75, big, size=38, color=GREEN, font=FX)
-    tb(s, x, 8.1, 2.9, 0.9, small, size=13, color=GREY, spacing=1.0)
-rect(s, 10.25, 6.95, 8.85, 3.35, fill=NAVY, radius=0.03)
-picture(s, SHOTS / "feat_analytics.png", 10.38, 7.08, w=5.75)
-tb(s, 16.3, 7.15, 2.7, 3.0, [[("Admin view", {"font": FB, "color": WHITE, "size": 15})],
-                              [("Every department's scans, threats and risk, live.", {"size": 13, "color": SKY, "space": 6})]],
-   size=13, color=WHITE)
-foot(s, [("Results from docs/TEST_REPORT.md: live OpenPhish feed (Nov 2026); Siddiq 2026 Pakistani SMS set, never used "
-          "in training. Screens are from the working prototype.", {})])
+    y = 5.2 + i * 1.6
+    tb(s, 11.2, y, 7.9, 0.75, big, size=40, color=GREEN, font=FX)
+    tb(s, 11.2, y + 0.78, 7.9, 0.7, small, size=15, color=GREY)
+foot(s, [("Tests: live OpenPhish feed, Nov 2026; Siddiq 2026 Pakistani message set, never used in training (docs/TEST_REPORT.md). "
+          "Screen: the working prototype.", {})])
+
+# ---- 3b. Why now -----------------------------------------------------------------------------------------------
+s = S[3]
+strip(s)
+head(s, "Why now", "Scams got smarter and moved to WhatsApp. Old filters can't keep up.")
+whys = [("AI writes the scams", "Calm, fluent messages in English and Roman Urdu. Keyword filters miss them.", ORANGE),
+        ("Work moved to WhatsApp & QR", "E-mail filters never see these messages or links.", BLUE),
+        ("Government is raising the alarm", "Oct 2026: National CERT warns of fake NADRA, FBR and HEC sites stealing data.", NAVY)]
+for i, (h, d, c) in enumerate(whys):
+    x = 0.9 + i * 6.15
+    rect(s, x, 3.4, 5.85, 0.14, fill=c)
+    tb(s, x, 3.85, 5.85, 1.2, h, size=28, color=NAVY, font=FX, spacing=0.95)
+    tb(s, x, 5.2, 5.6, 1.6, d, size=17, color=GREY, spacing=1.1)
+rect(s, 0.9, 7.6, 18.2, 1.6, fill=PALE_B, radius=0.08)
+tb(s, 1.3, 7.6, 17.4, 1.6, [[("AegisOne reads the message, the link and the page, in Urdu too, ", {}),
+                             ("on the company's own server.", {"font": FX, "color": GREEN})]], size=22, color=NAVY, font=FB,
+   anchor=MSO_ANCHOR.MIDDLE)
+foot(s, [("Sources: ", {}), ("ProPakistani, 5 Oct 2026 (National CERT advisory)", {"link": "https://propakistani.pk/2026/10/05/fake-govt-websites-are-actively-stealing-public-data/"}),
+         (" · AI-rewritten scam test: docs/TEST_REPORT.md s16.4", {})])
 
 # ---- 4. Market --------------------------------------------------------------------------------------------------
 s = S[4]
 strip(s)
 head(s, "3 · Market", "A PKR 750 billion market. We start with Pakistan's offices.")
 cx, base = 5.0, 10.15
-for d, fill, lab, val, note, ty in [(7.0, PALE_B, "TAM · World", "PKR 750 B", "phishing protection, 2024;\n+14.5% a year to 2030", 3.35),
-                                    (4.6, RGBColor(0xC4, 0xDE, 0xF6), "SAM · Pakistan", "PKR 700 crore", "1.5M desk workers\n× PKR 4,800 a year", 5.85),
-                                    (2.35, BLUE, "SOM · 3 years", "PKR 2.5 crore", "a year: 50 companies,\n6,000 staff", 8.1)]:
+for d, fill in [(7.0, PALE_B), (4.6, RGBColor(0xC4, 0xDE, 0xF6)), (2.35, BLUE)]:
     circle(s, cx - d / 2, base - d, d, fill)
-for lab, val, note, ty, col in [("TAM · WORLD", "PKR 750 B", "phishing protection, 2024; growing 14.5% a year", 3.55, TITLE),
-                                ("SAM · PAKISTAN", "PKR 700 crore", "1.5M desk workers × PKR 4,800 a year", 6.0, TITLE),
-                                ("SOM · 3 YEARS", "PKR 2.5 cr", "a year · 50 companies", 8.3, WHITE)]:
+for lab, val, note, ty, col in [("TAM · WORLD", "PKR 750 B", "phishing protection, growing 14.5% a year", 3.55, TITLE),
+                                ("SAM · PAKISTAN", "PKR 700 crore", "1.5 million office workers", 6.0, TITLE),
+                                ("SOM · 3 YEARS", "PKR 1.2 cr", "a year · 35 companies", 8.3, WHITE)]:
     tb(s, cx - 2.3, ty, 4.6, 0.3, lab, size=11, color=BLUE if col != WHITE else SKY, font=FB, align=PP_ALIGN.CENTER)
     tb(s, cx - 2.3, ty + 0.3, 4.6, 0.6, val, size=24 if col != WHITE else 21, color=col, font=FX, align=PP_ALIGN.CENTER)
     tb(s, cx - 2.3, ty + 0.92, 4.6, 0.5, note, size=12, color=GREY if col != WHITE else WHITE, align=PP_ALIGN.CENTER)
-tb(s, 10.0, 3.05, 9, 0.35, "WHO BUYS, IN ORDER", size=12, color=BLUE, font=FB)
-ladder = [("1", "START", "IT & BPO exporters, software houses, fintech", "Fast buyers. Their clients ask for proof of security."),
-          ("2", "NEXT", "Banks, microfinance, telecom", "State Bank cyber rules; fraud hits them daily."),
-          ("3", "THEN", "Aerospace & defence (NASTP), hospitals, universities", "Air-gapped: data can never leave.")]
-for i, (n, tag, who, why) in enumerate(ladder):
-    y = 3.5 + i * 1.45
-    rect(s, 10.0, y, 9.1, 1.25, fill=WHITE, line=LINE, radius=0.08)
-    circle(s, 10.2, y + 0.3, 0.65, NAVY)
-    tb(s, 10.2, y + 0.3, 0.65, 0.65, n, size=20, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, 11.1, y + 0.15, 7.9, 0.45, [[(tag + "  ", {"color": ORANGE, "font": FB, "size": 12}), (who, {"font": FB})]], size=16, color=NAVY)
-    tb(s, 11.1, y + 0.66, 7.9, 0.45, why, size=13, color=GREY)
-rect(s, 10.0, 7.95, 9.1, 1.95, fill=NAVY, radius=0.06)
-tb(s, 10.35, 8.12, 8.5, 0.35, "A TYPICAL FIRST CUSTOMER", size=12, color=SKY, font=FB)
-tb(s, 10.35, 8.5, 8.5, 0.5, "120-person software house in Lahore, no security team", size=17, color=WHITE, font=FB)
-tb(s, 10.35, 9.05, 8.5, 0.6, [[("120 staff × PKR 400 = ", {}), ("PKR 48,000 a month", {"font": FX, "color": SKY})]], size=17, color=WHITE)
-foot(s, [("TAM: ", {}), ("TechSci Research 2025 (USD 2.68B in 2024 to 6.04B in 2030)", {"link": "https://www.techsciresearch.com/report/phishing-protection-market/30330.html"}),
-         (" · SAM: desk workers × our average price · example customer is illustrative · PKR 280 = USD 1", {})])
+tb(s, 10.4, 3.2, 8.7, 0.35, "WHO BUYS, IN ORDER", size=12, color=BLUE, font=FB)
+ladder = [("1", "IT & BPO exporters, software houses, fintech", "Their clients ask for proof of security."),
+          ("2", "Banks, microfinance, telecom", "State Bank rules; fraud hits them daily."),
+          ("3", "Aerospace & defence, hospitals, universities", "Data must never leave the building.")]
+for i, (n, who, why) in enumerate(ladder):
+    y = 3.75 + i * 1.85
+    circle(s, 10.4, y, 0.8, NAVY)
+    tb(s, 10.4, y, 0.8, 0.8, n, size=22, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    tb(s, 11.5, y - 0.02, 7.6, 0.5, who, size=18, color=NAVY, font=FX)
+    tb(s, 11.5, y + 0.48, 7.6, 0.45, why, size=14, color=GREY)
+    if i < 2:
+        line(s, 10.8, y + 0.85, 10.8, y + 1.8, color=LINE, w=2)
+foot(s, [("TAM: ", {}), ("TechSci Research (USD 2.68B in 2024)", {"link": "https://www.techsciresearch.com/report/phishing-protection-market/30330.html"}),
+         (" · SAM: office workers × our average price of PKR 4,200 a year · SOM: our 3-year plan · PKR 280 = USD 1", {})])
 
 # ---- 5. Competition ---------------------------------------------------------------------------------------------
 s = S[7]
@@ -388,7 +371,7 @@ rows = [("Check Point Harmony Email", "AI e-mail security (ex-Avanan)",
          [False, True, True, False, "tips", False, True, "PKR 1,400"]),
         ("AegisOne", "One product, built for Pakistan", None,
          ["in browser", True, True, True, True, True, "pilots\n2027", "PKR 250–600"])]
-tx, cw0, ry0, rh = 0.9, 4.35, 3.0, 0.8
+tx, cw0, ry0, rh = 0.9, 4.35, 3.05, 0.76
 widths = [1.6] * 7 + [2.0]
 xs = [tx + cw0 + sum(widths[:j]) for j in range(len(widths))]
 total_w = cw0 + sum(widths)
@@ -398,7 +381,7 @@ for j, c in enumerate(cols):
     tb(s, xs[j], ry0 + 0.05, widths[j], 0.75, c, size=11, color=WHITE, font=FB, align=PP_ALIGN.CENTER,
        anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
 for i, (name, what, link, vals) in enumerate(rows):
-    y = ry0 + 0.92 + i * rh
+    y = ry0 + 0.95 + i * rh
     us = name == "AegisOne"
     if us:
         rect(s, tx - 0.05, y - 0.02, total_w + 0.1, rh + 0.02, fill=GREEN_L, line=GREEN, lw=2, radius=0.14)
@@ -407,7 +390,7 @@ for i, (name, what, link, vals) in enumerate(rows):
     r1 = (name, {"font": FX if us else FB, "color": GREEN if us else NAVY, "size": 15})
     if link:
         r1[1]["link"] = link
-    tb(s, tx + 0.25, y + 0.07, cw0 - 0.3, rh - 0.1, [[r1], [(what, {"size": 11, "color": GREY})]], size=15, spacing=0.95)
+    tb(s, tx + 0.25, y + 0.08, cw0 - 0.3, rh - 0.1, [[r1], [(what, {"size": 11, "color": GREY})]], size=15, spacing=0.95)
     for j, v in enumerate(vals):
         xc = xs[j] + widths[j] / 2
         if j == len(vals) - 1:
@@ -417,113 +400,56 @@ for i, (name, what, link, vals) in enumerate(rows):
             tb(s, xs[j], y + 0.1, widths[j], rh - 0.2, v, size=11, color=GREY, font=FB, align=PP_ALIGN.CENTER,
                anchor=MSO_ANCHOR.MIDDLE, spacing=0.9)
         else:
-            check(s, xc - 0.18, y + 0.21, v)
-# bottom: where we win, what a 100-person office pays, the honest gap and our plan
-yb = ry0 + 0.92 + len(rows) * rh + 0.3
-bh = 10.25 - yb
-rect(s, 0.9, yb, 5.0, bh, fill=WHITE, line=GREEN, lw=2, radius=0.05)
-tb(s, 1.15, yb + 0.15, 4.6, 0.35, "WHERE WE WIN", size=12, color=GREEN, font=FB)
-tb(s, 1.15, yb + 0.52, 4.6, bh - 0.6, [[("✓  Data never leaves the office", {})], [("✓  E-mail, web and WhatsApp in one", {"space": 4})],
-                                       [("✓  Understands Urdu & Roman Urdu", {"space": 4})], [("✓  Training included, priced in rupees", {"space": 4})]],
-   size=14, color=NAVY)
-cx0, cwid = 6.15, 7.45
-rect(s, cx0, yb, cwid, bh, fill=PALE, radius=0.05)
-tb(s, cx0 + 0.25, yb + 0.15, cwid - 0.5, 0.35, "LIST PRICE FOR A 100-PERSON OFFICE, PER YEAR (PKR LAKH)", size=12, color=BLUE, font=FB)
-bars = [("E-mail + training + browser\n(IRONSCALES top plan + Push)", 41.3, GREY_L),
-        ("Check Point Harmony, e-mail only", 15.4, GREY_L),
-        ("Proofpoint Essentials, e-mail only", 13.2, GREY_L),
-        ("AegisOne Business plan", 4.8, GREEN)]
-lab_w, bar_x = 2.85, cx0 + 0.25 + 2.95
-bar_max = cx0 + cwid - 0.95 - bar_x
-row_h = (bh - 0.65) / len(bars)
+            check(s, xc - 0.18, y + 0.19, v)
+# one clean price comparison
+yb = ry0 + 0.95 + len(rows) * rh + 0.3
+tb(s, 0.9, yb, 12, 0.35, "LIST PRICE FOR A 100-PERSON OFFICE, PER YEAR", size=12, color=BLUE, font=FB)
+bars = [("E-mail + training + browser tools together", 41.3, GREY_L), ("One e-mail tool (cheapest plan)", 13.2, GREY_L),
+        ("AegisOne, everything", 4.8, GREEN)]
 for i, (nm, v, col) in enumerate(bars):
-    y = yb + 0.58 + i * row_h
+    y = yb + 0.45 + i * 0.48
     us = nm.startswith("AegisOne")
-    tb(s, cx0 + 0.25, y, lab_w, row_h - 0.05, nm, size=11, color=GREEN if us else NAVY,
-       font=FX if us else FB, anchor=MSO_ANCHOR.MIDDLE, spacing=0.9)
-    w = max(0.12, bar_max * v / 41.3)
-    rect(s, bar_x, y + 0.1, w, row_h - 0.25, fill=col, radius=0.25)
-    tb(s, bar_x + w + 0.1, y, 0.9, row_h - 0.05, f"{v:g}", size=14 if us else 13, color=GREEN if us else NAVY,
-       font=FX, anchor=MSO_ANCHOR.MIDDLE)
-rect(s, 13.85, yb, 5.25, bh, fill=NAVY, radius=0.05)
-tb(s, 14.1, yb + 0.15, 4.8, 0.35, "WHERE THEY ARE AHEAD, AND OUR PLAN", size=12, color=SKY, font=FB)
-tb(s, 14.1, yb + 0.52, 4.85, bh - 0.6, [[("They are proven at large scale and filter mail on the server, before it arrives.", {})],
-                                       [("Our plan: Microsoft 365 and Google mail connectors, and 3 NASTP pilots in 2027.", {"font": FB, "color": SKY, "space": 8})]],
-   size=13, color=WHITE, spacing=1.05)
-foot(s, [("Features from each vendor's documentation (Check Point admin guide, Proofpoint packages, Push product pages). Lowest list prices, Nov 2026, "
-          "vendors quote privately: Harmony £43/user/yr (UK G-Cloud, Jan 2026); IRONSCALES $3.89, $7.29 with training (Capterra); Proofpoint $3.93 (authorised "
-          "reseller); Push $5 (official). PKR 280 = USD 1. Microsoft Defender comes inside Microsoft 365, so it is not bought separately.", {})], y=10.35)
+    tb(s, 0.9, y, 5.2, 0.45, nm, size=14, color=GREEN if us else NAVY, font=FX if us else FB, anchor=MSO_ANCHOR.MIDDLE)
+    w = 10.5 * v / 41.3
+    rect(s, 6.2, y + 0.07, w, 0.33, fill=col, radius=0.3)
+    tb(s, 6.2 + w + 0.15, y, 2.2, 0.45, f"PKR {v:g} lakh", size=14, color=GREEN if us else NAVY, font=FX, anchor=MSO_ANCHOR.MIDDLE)
+foot(s, [("Features from vendor documentation; lowest list prices, Nov 2026 (vendors quote privately): Harmony £43/user/yr (UK G-Cloud); "
+          "IRONSCALES $3.89, $7.29 with training; Proofpoint $3.93; Push $5. PKR 280 = USD 1. Microsoft Defender comes inside Microsoft 365.", {})])
 
 # ---- 6. Business model ------------------------------------------------------------------------------------------
 s = S[6]
 strip(s)
 head(s, "5 · Business model", "Companies pay per employee, per month, in rupees.")
-plans = [("Starter", "PKR 250", "10–50 staff, sets up alone", ["All channels protected", "Chrome extension for everyone", "Admin dashboard"], False),
-         ("Business", "PKR 400", "Most chosen", ["Everything in Starter", "Phishing drills and training", "Manager dashboards"], True),
-         ("Enterprise", "PKR 600+", "Banks, defence, aerospace", ["Runs with no internet", "On-site setup from PKR 5 lakh", "Named engineer"], False)]
-for i, (n, price, who, feats, hot) in enumerate(plans):
-    x = 0.9 + i * 3.95
-    rect(s, x, 3.05, 3.7, 4.55, fill=NAVY if hot else WHITE, line=None if hot else LINE, radius=0.06)
-    c1 = WHITE if hot else NAVY
-    tb(s, x + 0.3, 3.25, 3.2, 0.4, n.upper(), size=13, color=SKY if hot else BLUE, font=FB)
-    tb(s, x + 0.3, 3.65, 3.2, 0.75, price, size=34, color=c1, font=FX)
-    tb(s, x + 0.3, 4.4, 3.2, 0.4, "per person / month", size=13, color=SKY if hot else GREY)
-    tb(s, x + 0.3, 4.85, 3.2, 0.4, who, size=14, color=ORANGE if hot else GREY, font=FB)
-    tb(s, x + 0.3, 5.4, 3.2, 2.0, [[("✓  " + f, {"space": 5 if k else 0})] for k, f in enumerate(feats)], size=14, color=c1)
-# how a customer joins
-tb(s, 12.95, 3.05, 6, 0.35, "HOW A CUSTOMER JOINS", size=12, color=BLUE, font=FB)
-journey = [("Free 2-month pilot", "No risk, real results", ORANGE), ("Yearly licence", "Paid per person (monthly +20%)", BLUE),
-           ("Grow & renew", "More staff, more offices", GREEN)]
-for i, (t, d, c) in enumerate(journey):
-    y = 3.5 + i * 1.38
-    rect(s, 12.95, y, 6.15, 1.1, fill=WHITE, line=c, lw=2, radius=0.12)
-    tb(s, 13.25, y + 0.12, 5.7, 0.45, t, size=17, color=NAVY, font=FX)
-    tb(s, 13.25, y + 0.6, 5.7, 0.4, d, size=13, color=GREY)
+plans = [("Starter", "PKR 250", "Small offices, set up alone"), ("Business", "PKR 400", "Adds drills, training, manager dashboards"),
+         ("Enterprise", "PKR 600+", "Banks, defence, aerospace: no internet needed")]
+for i, (n, price, who) in enumerate(plans):
+    x = 0.9 + i * 6.15
+    hot = n == "Business"
+    rect(s, x, 3.2, 5.85, 3.3, fill=NAVY if hot else WHITE, line=None if hot else LINE, radius=0.05)
+    tb(s, x + 0.4, 3.5, 5.0, 0.4, n.upper() + ("  ·  MOST CHOSEN" if hot else ""), size=13, color=SKY if hot else BLUE, font=FB)
+    tb(s, x + 0.4, 3.95, 5.0, 0.9, price, size=44, color=WHITE if hot else NAVY, font=FX)
+    tb(s, x + 0.4, 4.9, 5.0, 0.4, "per employee, per month", size=14, color=SKY if hot else GREY)
+    tb(s, x + 0.4, 5.55, 5.1, 0.8, who, size=16, color=WHITE if hot else NAVY, font=FB)
+tb(s, 0.9, 7.1, 12, 0.35, "HOW A CUSTOMER JOINS", size=12, color=BLUE, font=FB)
+journey = [("Free 2-month pilot", ORANGE), ("Yearly licence", BLUE), ("More staff, more offices", GREEN)]
+for i, (t, c) in enumerate(journey):
+    x = 0.9 + i * 6.15
+    label(s, x, 7.55, 5.3, 0.85, t, c, size=19, font=FX, radius=0.5)
     if i < 2:
-        arrow(s, 16.0, y + 1.12, 16.0, y + 1.36, color=GREY_L, w=2.5)
-# revenue streams + channels
-rect(s, 0.9, 7.95, 11.6, 2.0, fill=PALE, radius=0.06)
-tb(s, 1.2, 8.1, 6, 0.35, "WHERE THE MONEY COMES FROM (YEAR 3)", size=12, color=BLUE, font=FB)
-bx, bwid = 1.2, 11.0
-rect(s, bx, 8.6, bwid * 0.71, 0.62, fill=NAVY)
-rect(s, bx + bwid * 0.71, 8.6, bwid * 0.29, 0.62, fill=ORANGE)
-tb(s, bx + 0.2, 8.6, 7, 0.62, "71%  yearly licences (recurring)", size=15, color=WHITE, font=FB, anchor=MSO_ANCHOR.MIDDLE)
-tb(s, bx + bwid * 0.71 + 0.15, 8.6, 3.1, 0.62, "29%  setup", size=15, color=WHITE, font=FB, anchor=MSO_ANCHOR.MIDDLE)
-tb(s, 1.2, 9.35, 11.2, 0.5, "Sold through NASTP, P@SHA, chambers of commerce, resellers and managed-security firms.", size=14, color=GREY)
-rect(s, 12.95, 7.95, 6.15, 2.0, fill=NAVY, radius=0.06)
-tb(s, 13.25, 8.1, 5.7, 0.35, "EXAMPLE", size=12, color=SKY, font=FB)
-tb(s, 13.25, 8.45, 5.7, 1.4, [[("120 staff on Business", {"font": FB})], [("= PKR 48,000 a month", {"font": FX, "color": SKY, "size": 22})],
-                              [("PKR 5.8 lakh a year from one customer", {"size": 13})]], size=16, color=WHITE)
-foot(s, [("Full price list and plan contents: docs/BUSINESS_MODEL.md. The licence counts seats; every feature is in the product today.", {})])
+        arrow(s, x + 5.4, 7.98, x + 6.05, 7.98, color=GREY_L, w=3)
+tb(s, 0.9, 8.85, 18.2, 0.9, [[("Example: ", {"font": FB, "color": NAVY}), ("an 80-person software house on Business pays ", {}),
+                              ("PKR 32,000 a month", {"font": FX, "color": GREEN}),
+                              (". First customers: firms inside NASTP and P@SHA members, through free pilots.", {})]], size=16, color=GREY)
 
 # ---- 7. Financials ----------------------------------------------------------------------------------------------
 s = S[8]
 strip(s)
-head(s, "6 · Financials", "93% gross margin. Profitable in year three.")
-# unit economics
-rect(s, 0.9, 3.05, 7.4, 3.6, fill=NAVY, radius=0.05)
-tb(s, 1.2, 3.22, 6.9, 0.35, "EACH EMPLOYEE WE PROTECT, EACH YEAR", size=12, color=SKY, font=FB)
-tb(s, 1.2, 3.65, 3.3, 1.2, [[("Earns", {"size": 14, "color": SKY})], [("PKR 4,200", {"font": FX, "size": 30})]], color=WHITE)
-tb(s, 4.6, 3.65, 3.4, 1.2, [[("Costs to serve", {"size": 14, "color": SKY})], [("PKR 300", {"font": FX, "size": 30})]], color=WHITE)
-rect(s, 1.2, 5.05, 6.8, 0.06, fill=RGBColor(0x2F, 0x4A, 0x70))
-tb(s, 1.2, 5.25, 6.9, 1.3, [[("Why so cheap to run: ", {"font": FB, "color": SKY}),
-                             ("the customer hosts the server, the AI runs on normal CPUs, and there is no cloud bill per scan.", {})]],
-   size=14, color=WHITE, spacing=1.05)
-rect(s, 0.9, 6.95, 7.4, 1.55, fill=PALE, radius=0.06)
-tb(s, 1.2, 7.08, 6.9, 0.35, "COST TO BUILD SO FAR", size=12, color=BLUE, font=FB)
-tb(s, 1.2, 7.45, 6.9, 1.0, "Built by our team of three on free cloud GPUs (Kaggle) and free tiers: no money spent on the prototype.",
-   size=14, color=NAVY)
-# funding need
-rect(s, 0.9, 8.75, 7.4, 1.55, fill=WHITE, line=ORANGE, lw=2, radius=0.06)
-tb(s, 1.2, 8.88, 6.9, 0.4, [[("We need ", {}), ("PKR 80 lakh seed", {"font": FX, "color": ORANGE})]], size=17, color=NAVY)
-tb(s, 1.2, 9.35, 6.9, 0.9, "It covers the lowest cash point (PKR 67 lakh, March 2029) plus a buffer. "
-                          "74% people · 13% sales & pilots · 13% servers, AI & compliance.", size=13, color=GREY)
-# chart: revenue vs costs
+head(s, "6 · Financials", "Lean to build, cheap to run, profitable in year three.")
 cd = CategoryChartData()
 cd.categories = ["2027", "2028", "2029"]
-cd.add_series("Revenue", (16, 67, 208))
-cd.add_series("Costs", (50, 96, 163))
-gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(8.8), Inches(3.4), Inches(10.3), Inches(5.4), cd)
+cd.add_series("Revenue", (10, 37, 91))
+cd.add_series("Costs", (20, 44, 68))
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(3.55), Inches(10.6), Inches(6.0), cd)
 ch = gf.chart
 ch.has_legend = True
 ch.legend.position = XL_LEGEND_POSITION.TOP
@@ -534,7 +460,7 @@ for ser, col in zip(ch.series, (GREEN, RGBColor(0xB9, 0xC6, 0xD6))):
     ser.format.fill.solid()
     ser.format.fill.fore_color.rgb = col
     ser.data_labels.show_value = True
-    ser.data_labels.font.size = Pt(14)
+    ser.data_labels.font.size = Pt(15)
     ser.data_labels.font.bold = True
     ser.data_labels.font.name = F
     ser.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
@@ -546,87 +472,82 @@ ch.category_axis.tick_labels.font.size = Pt(15)
 ch.category_axis.tick_labels.font.bold = True
 ch.category_axis.tick_labels.font.name = F
 ch.category_axis.format.line.color.rgb = LINE
-tb(s, 8.8, 3.05, 10.3, 0.35, "REVENUE VS COSTS, PKR LAKH", size=12, color=BLUE, font=FB)
-for i, (cust, net) in enumerate([("5 customers", "−34"), ("17 customers", "−29"), ("50 customers", "+45")]):
-    x = 9.35 + i * 3.32
-    tb(s, x, 8.85, 2.9, 0.4, cust, size=14, color=NAVY, font=FB, align=PP_ALIGN.CENTER)
-    tb(s, x, 9.25, 2.9, 0.45, [[("net ", {"size": 13, "color": GREY}), (net, {"font": FX, "color": GREEN if net.startswith("+") else RED})]],
-       size=17, align=PP_ALIGN.CENTER)
-foot(s, [("3-year plan, docs/BUSINESS_MODEL.md and the pitch appendix: customers join through the year, pay after the free pilot; "
-          "team grows 3 → 8. 1 crore = 100 lakh.", {})])
+tb(s, 0.9, 3.2, 10, 0.35, "REVENUE VS COSTS, PKR LAKH  ·  5 → 15 → 35 CUSTOMERS", size=12, color=BLUE, font=FB)
+facts = [("Cost to build so far", "Almost zero: free GPUs and free tools"),
+         ("Each employee we protect", "Earns PKR 4,200 a year, costs about PKR 400 to serve"),
+         ("Break-even", "Mid-2029, at about 22 paying companies"),
+         ("We need", "PKR 25 lakh seed")]
+for i, (k, v) in enumerate(facts):
+    y = 3.35 + i * 1.6
+    last = i == len(facts) - 1
+    tb(s, 12.2, y, 6.9, 0.35, k.upper(), size=12, color=ORANGE if last else BLUE, font=FB)
+    tb(s, 12.2, y + 0.38, 6.9, 1.0, v, size=22 if last else 17, color=NAVY, font=FX if last else FB, spacing=1.0)
+    if not last:
+        line(s, 12.2, y + 1.35, 19.1, y + 1.35, color=LINE)
+foot(s, [("Plan in docs/BUSINESS_MODEL.md: 3 founders on modest stipends, 1 hire in 2028 and 2 in 2029; customers average 80 staff "
+          "and pay after the free pilot. 1 crore = 100 lakh.", {})])
 
 # ---- 8. Spinoff -------------------------------------------------------------------------------------------------
 s = S[5]
 strip(s)
 head(s, "7 · Spinoff", "One engine, many markets beyond aerospace.")
-cxh, cyh = 10.0, 6.95
-spokes = [("Aerospace & defence", "Air-gapped gate for staff mail and links", -150),
-          ("Banks & telecom", "Screen fraud messages before customers see them", -90),
-          ("Government", "Find fake NADRA / FBR sites; share with National CERT", -30),
-          ("Security firms", "Feed of brand-new scam sites, by API", 30),
-          ("Hospitals & universities", "Awareness drills and training", 90),
-          ("Families (later)", "Phone app for parents and elders", 150)]
 import math
-R = 3.55
-for t, d, ang in spokes:
-    a = math.radians(ang)
-    ex, ey = cxh + R * 1.55 * math.cos(a), cyh + R * math.sin(a) * 0.88
+cxh, cyh, R = 10.0, 6.95, 3.55
+spokes = [("Aerospace & defence", "Air-gapped protection for staff", -150),
+          ("Banks & telecom", "Screen fraud messages", -90),
+          ("Government", "Find fake NADRA / FBR sites", -30),
+          ("Security firms", "Feed of new scam sites", 30),
+          ("Hospitals & universities", "Awareness drills", 90),
+          ("Families (later)", "A phone app for parents", 150)]
+pts = [(cxh + R * 1.55 * math.cos(math.radians(a)), cyh + R * math.sin(math.radians(a)) * 0.88) for _, _, a in spokes]
+for ex, ey in pts:
     line(s, cxh, cyh, ex, ey, color=LINE, w=2.5)
-circle(s, cxh - 1.6, cyh - 1.6, 3.2, NAVY)
-picture(s, LOGO, cxh - 0.5, cyh - 1.25, h=0.95)
-tb(s, cxh - 1.45, cyh - 0.2, 2.9, 1.3, [[("AegisOne engine", {"font": FX, "size": 16})], [("reads links, pages and messages, in Urdu too", {"size": 11, "color": SKY})]],
-   color=WHITE, align=PP_ALIGN.CENTER)
-for t, d, ang in spokes:
-    a = math.radians(ang)
-    ex, ey = cxh + R * 1.55 * math.cos(a), cyh + R * math.sin(a) * 0.88
-    bw2, bh2 = 4.2, 1.2
+circle(s, cxh - 1.55, cyh - 1.55, 3.1, NAVY)
+picture(s, LOGO, cxh - 0.5, cyh - 1.15, h=0.95)
+tb(s, cxh - 1.4, cyh - 0.05, 2.8, 0.5, "AegisOne engine", size=16, color=WHITE, font=FX, align=PP_ALIGN.CENTER)
+for (t, d, _), (ex, ey) in zip(spokes, pts):
     first = t.startswith("Aerospace")
-    rect(s, ex - bw2 / 2, ey - bh2 / 2, bw2, bh2, fill=ORANGE if first else WHITE, line=None if first else LINE, radius=0.12)
-    tb(s, ex - bw2 / 2 + 0.2, ey - bh2 / 2 + 0.12, bw2 - 0.4, 0.45, t, size=16, color=WHITE if first else NAVY, font=FX)
-    tb(s, ex - bw2 / 2 + 0.2, ey - bh2 / 2 + 0.58, bw2 - 0.4, 0.55, d, size=12, color=WHITE if first else GREY)
+    rect(s, ex - 2.1, ey - 0.6, 4.2, 1.2, fill=ORANGE if first else WHITE, line=None if first else LINE, radius=0.12)
+    tb(s, ex - 1.9, ey - 0.47, 3.8, 0.45, t, size=16, color=WHITE if first else NAVY, font=FX)
+    tb(s, ex - 1.9, ey + 0.02, 3.8, 0.45, d, size=13, color=WHITE if first else GREY)
 
 # ---- 9. Team & ask ----------------------------------------------------------------------------------------------
 s = S[10]
 strip(s)
 head(s, "8 · Team & ask", "Built and tested. Ready for pilots.")
-tb(s, 0.9, 3.05, 8, 0.35, "THE TEAM · AIR UNIVERSITY, ISLAMABAD", size=12, color=BLUE, font=FB)
+tb(s, 0.9, 3.2, 8, 0.35, "THE TEAM · AIR UNIVERSITY, ISLAMABAD", size=12, color=BLUE, font=FB)
 for i, (ini, nm) in enumerate([("AR", "Ahmed Raza"), ("MM", "M. Muhid"), ("AM", "Ali Bin Mohsin")]):
-    x = 0.9 + i * 2.75
-    circle(s, x + 0.55, 3.55, 1.35, NAVY)
-    tb(s, x + 0.55, 3.55, 1.35, 1.35, ini, size=28, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, x, 5.0, 2.45, 0.4, nm, size=16, color=NAVY, font=FX, align=PP_ALIGN.CENTER)
-    tb(s, x, 5.38, 2.45, 0.35, "Co-founder", size=13, color=GREY, align=PP_ALIGN.CENTER)
-rect(s, 0.9, 6.0, 8.1, 2.0, fill=PALE, radius=0.06)
-tb(s, 1.15, 6.12, 7.6, 0.35, "SUPERVISED AND MENTORED BY", size=12, color=BLUE, font=FB)
-tb(s, 1.15, 6.5, 7.7, 1.45, [[(n + "  ", {"font": FB, "color": NAVY}), (r, {"color": GREY, "size": 13})] for n, r in sup],
-   size=15, spacing=1.15)
-tb(s, 0.9, 8.25, 8, 0.35, "WHAT WE HAVE DONE", size=12, color=BLUE, font=FB)
-tb(s, 0.9, 8.6, 8.2, 1.6, [[("✓  15 modules built; 126 automated tests pass; security review done", {})],
-                           [("✓  One-command install; tested on live phishing attacks", {"space": 4})],
-                           [("✓  INARA Technologies co-supervises: our first pilot partner", {"space": 4})]], size=14, color=NAVY)
-# ask
-rect(s, 9.6, 3.05, 9.5, 4.25, fill=NAVY, radius=0.05)
-tb(s, 9.95, 3.25, 8.9, 0.35, "OUR ASK", size=12, color=SKY, font=FB)
+    x = 0.9 + i * 2.8
+    circle(s, x + 0.55, 3.75, 1.4, NAVY)
+    tb(s, x + 0.55, 3.75, 1.4, 1.4, ini, size=28, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    tb(s, x, 5.3, 2.5, 0.4, nm, size=16, color=NAVY, font=FX, align=PP_ALIGN.CENTER)
+    tb(s, x, 5.7, 2.5, 0.35, "Co-founder", size=13, color=GREY, align=PP_ALIGN.CENTER)
+tb(s, 0.9, 6.6, 8, 0.35, "SUPERVISED AND MENTORED BY", size=12, color=BLUE, font=FB)
+tb(s, 0.9, 7.0, 8.3, 2.6, [p for n, r in sup for p in ([(n, {"font": FB, "size": 17})], [(r, {"size": 13, "color": GREY})])],
+   size=17, color=NAVY, spacing=1.05)
+rect(s, 9.8, 3.2, 9.3, 3.9, fill=NAVY, radius=0.05)
+tb(s, 10.2, 3.45, 8.6, 0.35, "OUR ASK", size=12, color=SKY, font=FB)
 asks = [("NICAT Cohort 9", "incubation, mentors and network"), ("3 pilots inside NASTP", "aerospace and defence firms, free for 2 months"),
-        ("PKR 80 lakh seed", "to reach 50 customers and profit")]
+        ("PKR 25 lakh seed", "to reach break-even in 2029")]
 for i, (a1, a2) in enumerate(asks):
-    y = 3.7 + i * 1.15
-    circle(s, 9.95, y + 0.1, 0.62, ORANGE)
-    tb(s, 9.95, y + 0.1, 0.62, 0.62, str(i + 1), size=20, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s, 10.85, y, 8, 0.5, a1, size=21, color=WHITE, font=FX)
-    tb(s, 10.85, y + 0.5, 8, 0.4, a2, size=14, color=SKY)
-# roadmap
-tb(s, 9.6, 7.6, 9, 0.35, "ROADMAP", size=12, color=BLUE, font=FB)
-line(s, 9.9, 8.35, 18.8, 8.35, color=LINE, w=3)
-for i, (when, what) in enumerate([("Q1 2027", "3 paid pilots"), ("End 2027", "5 customers"), ("End 2028", "17 customers,\nISO 27001"), ("2029", "50 customers,\nprofit")]):
-    x = 9.9 + i * 2.95
-    circle(s, x - 0.14, 8.21, 0.28, GREEN if i == 3 else BLUE)
-    tb(s, x - 0.5, 8.6, 2.7, 0.4, when, size=15, color=NAVY, font=FX)
-    tb(s, x - 0.5, 9.0, 2.7, 0.8, what, size=13, color=GREY)
-tb(s, 9.6, 9.85, 9.5, 0.5, "One click should never cost a company.", size=18, color=ORANGE, font=FX)
+    y = 3.95 + i * 1.0
+    circle(s, 10.2, y + 0.08, 0.6, ORANGE)
+    tb(s, 10.2, y + 0.08, 0.6, 0.6, str(i + 1), size=19, color=WHITE, font=FX, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    tb(s, 11.05, y - 0.02, 7.8, 0.5, a1, size=20, color=WHITE, font=FX)
+    tb(s, 11.05, y + 0.44, 7.8, 0.4, a2, size=13, color=SKY)
+tb(s, 9.8, 7.5, 9, 0.35, "ROADMAP", size=12, color=BLUE, font=FB)
+line(s, 10.1, 8.2, 18.8, 8.2, color=LINE, w=3)
+for i, (when, what) in enumerate([("Now", "Product built\nand tested"), ("2027", "3 pilots,\n5 customers"), ("2028", "15 customers"),
+                                  ("2029", "35 customers,\nprofitable")]):
+    x = 10.1 + i * 2.9
+    circle(s, x - 0.14, 8.06, 0.28, GREEN if i in (0, 3) else BLUE)
+    tb(s, x - 0.4, 8.45, 2.7, 0.4, when, size=16, color=NAVY, font=FX)
+    tb(s, x - 0.4, 8.85, 2.7, 0.8, what, size=13, color=GREY)
+tb(s, 0.9, 9.75, 10, 0.5, "One click should never cost a company.", size=18, color=ORANGE, font=FX)
+tb(s, 11.0, 9.8, 8.1, 0.45, [[("aegis-one-n6y9.vercel.app", {"link": "https://aegis-one-n6y9.vercel.app/", "font": FB, "color": BLUE})]], size=15, align=PP_ALIGN.RIGHT)
 
 # ---- order, drop unused template slides -------------------------------------------------------------------------
-order = [0, 1, 2, 4, 7, 6, 8, 5, 10]           # template indices in final order
+order = [0, 1, 2, 3, 4, 7, 6, 8, 5, 10]           # template indices in final order
 lst = prs.slides._sldIdLst
 ids = list(lst)
 for el in ids:
@@ -636,6 +557,10 @@ for i in order:
 for i, el in enumerate(ids):
     if i not in order:
         prs.part.drop_rel(el.get(qn("r:id")))
-prs.save(OUT)
+try:
+    prs.save(OUT)
+except PermissionError:                     # the deck is open in PowerPoint: write a second copy
+    OUT = OUT.with_name(OUT.stem + "_v2.pptx")
+    prs.save(OUT)
 (HERE / "_logo.png").unlink(missing_ok=True)
 print("saved", OUT)

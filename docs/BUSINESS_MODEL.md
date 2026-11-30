@@ -82,27 +82,34 @@ than a year of AegisOne for the whole office.
 ## 5. Unit economics
 
 - **Average revenue per seat:** about PKR 350 a month (PKR 4,200 a year), a mix of Starter, Business and Enterprise.
-- **Cost to serve:** about PKR 300 per seat **a year** (support time, updates, model retraining, licence portal). The
+- **Cost to serve:** about PKR 400 per seat **a year** (support time, updates, model retraining, licence portal). The
   customer hosts the server and the AI runs on ordinary CPUs, so there are no cloud bills per scan.
-- **Gross margin:** about 93%.
+- **Gross margin:** about 90%.
 - **Customer's hardware:** one ordinary server handles about 730 employees (measured: `docs/TEST_REPORT.md` s15.6), so
   most SMEs reuse a machine they already have.
 - **Onboarding** pays for our team's install and the first awareness session; it is not where profit comes from.
 
-## 6. Three-year plan (same numbers as the pitch deck)
+## 6. Three-year plan (lean, same numbers as the pitch deck)
 
 | | Year 1 (2027) | Year 2 (2028) | Year 3 (2029) |
 |---|---|---|---|
-| Customers at year end | 5 | 17 | 50 |
-| Protected staff at year end | 500 | 2,000 | 6,000 |
-| Revenue recognised | PKR 16 lakh | PKR 67 lakh | PKR 2.08 crore |
-| Net result | −PKR 34 lakh | −PKR 29 lakh | +PKR 45 lakh |
-| Annual licence run-rate at year end | | | PKR 2.5 crore |
+| Customers at year end | 5 | 15 | 35 |
+| Protected staff at year end (avg 80 per customer) | 400 | 1,200 | 2,800 |
+| Revenue (licences + setup) | PKR 10 lakh | PKR 37 lakh | PKR 91 lakh |
+| Costs | PKR 20 lakh | PKR 44 lakh | PKR 68 lakh |
+| Net result | −PKR 10 lakh | −PKR 7 lakh | +PKR 23 lakh |
+| Licence run-rate at year end | | | PKR 1.2 crore a year |
 
-Assumptions: customers join evenly through each year (average ~120 staff each), billing starts after the 2-month
-pilot, onboarding is charged on signing, costs are spread evenly. Cash is lowest at about −PKR 67 lakh in March 2029;
-the PKR 80 lakh seed covers that with a ~19% buffer. In year 3, about 71% of revenue is recurring licences and 29%
-one-time onboarding.
+Costs: 3 founders on modest stipends (PKR 40k, 70k, 90k a month in years 1 to 3), one support / sales hire in 2028 and
+a second in 2029 (about PKR 1 lakh a month each), plus servers, model retraining, events, company and legal costs.
+Assumptions: customers join evenly through each year, pay after the 2-month free pilot, average PKR 350 per seat a
+month and about PKR 75,000 setup on signing. Cash is lowest at about −PKR 19 lakh in September 2028; licences alone
+cover monthly costs from mid-2029 (about 22 paying companies). The **PKR 25 lakh seed** covers the low point with a
+~30% buffer: about 60% founders' stipends in year 1, 20% pilots and sales, 20% servers, legal and compliance.
+
+How we become profitable: every seat brings about PKR 4,200 a year and costs about PKR 400 to serve, so each new
+customer adds almost pure margin once the team is paid for. With costs kept to a small team, about 22 paying companies
+cover the monthly bill; everything after that is profit.
 
 ## 7. How we sell
 
