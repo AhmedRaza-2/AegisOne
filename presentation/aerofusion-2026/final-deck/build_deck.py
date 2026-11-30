@@ -374,26 +374,28 @@ foot(s, [("TAM: ", {}), ("TechSci Research 2025 (USD 2.68B in 2024 to 6.04B in 2
 # ---- 5. Competition ---------------------------------------------------------------------------------------------
 s = S[7]
 strip(s)
-head(s, "4 · Competition", "One AegisOne replaces 2–3 foreign tools, at a third of the price.")
-cols = ["E-mail", "Browser /\nweb links", "WhatsApp", "Urdu &\nRoman Urdu", "On your\nown server", "Training\n& drills",
-        "Price per user a month"]
-rows = [("Check Point Harmony Email", "AI e-mail security (ex-Avanan)", "https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-15/documents/718412/567430595658505-pricing-document-2026-01-19-1728.pdf",
-         [True, False, False, False, False, False, "PKR 1,280–2,370"]),
+head(s, "4 · Competition", "Others cover one part from abroad. We cover more, on your server.")
+cols = ["Checks\ne-mail", "Links in\ne-mail", "Fake sites from\nany app", "Reads WhatsApp\nmessages", "Training\n& drills",
+        "Data stays on\nyour server", "Proven at\nlarge scale", "Price per user\na month"]
+rows = [("Check Point Harmony Email", "AI e-mail security (ex-Avanan)",
+         "https://sc1.checkpoint.com/documents/Harmony_Email_and_Collaboration/Topics-Harmony-Email-Collaboration-Admin-Guide/Security_Awareness_Training.htm",
+         [True, True, False, False, "add-on", False, True, "PKR 1,280+"]),
         ("IRONSCALES", "AI e-mail security + training", "https://www.capterra.com/p/201112/IRONSCALES/pricing/",
-         [True, False, False, False, False, True, "PKR 1,090–2,040"]),
-        ("Proofpoint Essentials", "E-mail security for SMBs", "https://ironcovesolutions.com/en-US/technology/proofpoint-essentials",
-         [True, False, False, False, False, "add-on", "PKR 1,100–2,280"]),
+         [True, True, False, False, True, False, True, "PKR 1,090+"]),
+        ("Proofpoint Essentials", "E-mail security for SMBs", "https://help.proofpoint.com/Essentials/Additional_Resources/Proofpoint_Essentials___Packages_Overview",
+         [True, True, False, False, "add-on", False, True, "PKR 1,100+"]),
         ("Push Security", "Browser phishing protection", "https://pushsecurity.com/pricing",
-         [False, True, False, False, False, False, "PKR 1,400"]),
-        ("AegisOne", "All of it, in one product", None, [True, True, True, True, True, True, "PKR 250–600"])]
-tx, cw0, cw, ry0, rh = 0.9, 5.0, 1.7, 3.0, 0.8
-widths = [cw] * 6 + [2.6]
+         [False, True, True, False, "tips", False, True, "PKR 1,400"]),
+        ("AegisOne", "One product, built for Pakistan", None,
+         ["in browser", True, True, True, True, True, "pilots\n2027", "PKR 250–600"])]
+tx, cw0, ry0, rh = 0.9, 4.35, 3.0, 0.8
+widths = [1.6] * 7 + [2.0]
 xs = [tx + cw0 + sum(widths[:j]) for j in range(len(widths))]
 total_w = cw0 + sum(widths)
 rect(s, tx, ry0, total_w, 0.85, fill=NAVY, radius=0.08)
 tb(s, tx + 0.25, ry0 + 0.05, cw0, 0.75, "Main competitors", size=14, color=WHITE, font=FB, anchor=MSO_ANCHOR.MIDDLE)
 for j, c in enumerate(cols):
-    tb(s, xs[j], ry0 + 0.05, widths[j], 0.75, c, size=12, color=WHITE, font=FB, align=PP_ALIGN.CENTER,
+    tb(s, xs[j], ry0 + 0.05, widths[j], 0.75, c, size=11, color=WHITE, font=FB, align=PP_ALIGN.CENTER,
        anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
 for i, (name, what, link, vals) in enumerate(rows):
     y = ry0 + 0.92 + i * rh
@@ -411,48 +413,46 @@ for i, (name, what, link, vals) in enumerate(rows):
         if j == len(vals) - 1:
             tb(s, xs[j], y + 0.1, widths[j], rh - 0.2, v, size=14, color=GREEN if us else NAVY, font=FX if us else FB,
                align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        elif isinstance(v, str):
+            tb(s, xs[j], y + 0.1, widths[j], rh - 0.2, v, size=11, color=GREY, font=FB, align=PP_ALIGN.CENTER,
+               anchor=MSO_ANCHOR.MIDDLE, spacing=0.9)
         else:
             check(s, xc - 0.18, y + 0.21, v)
-# bottom: our edge, what a 100-person office pays, what admins say
+# bottom: where we win, what a 100-person office pays, the honest gap and our plan
 yb = ry0 + 0.92 + len(rows) * rh + 0.3
-bh = 10.3 - yb
+bh = 10.25 - yb
 rect(s, 0.9, yb, 5.0, bh, fill=WHITE, line=GREEN, lw=2, radius=0.05)
-tb(s, 1.15, yb + 0.15, 4.6, 0.35, "OUR EDGE", size=12, color=GREEN, font=FB)
-tb(s, 1.15, yb + 0.52, 4.6, bh - 0.6, [[("✓  Data never leaves the office", {})], [("✓  E-mail, WhatsApp and web in one", {"space": 4})],
-                                       [("✓  Understands Urdu & Roman Urdu", {"space": 4})], [("✓  Detection and training together", {"space": 4})]],
+tb(s, 1.15, yb + 0.15, 4.6, 0.35, "WHERE WE WIN", size=12, color=GREEN, font=FB)
+tb(s, 1.15, yb + 0.52, 4.6, bh - 0.6, [[("✓  Data never leaves the office", {})], [("✓  E-mail, web and WhatsApp in one", {"space": 4})],
+                                       [("✓  Understands Urdu & Roman Urdu", {"space": 4})], [("✓  Training included, priced in rupees", {"space": 4})]],
    size=14, color=NAVY)
-# cost bars
 cx0, cwid = 6.15, 7.45
 rect(s, cx0, yb, cwid, bh, fill=PALE, radius=0.05)
-tb(s, cx0 + 0.25, yb + 0.15, cwid - 0.5, 0.35, "WHAT A 100-PERSON OFFICE PAYS IN A YEAR (PKR LAKH)", size=12, color=BLUE, font=FB)
-bars = [("E-mail + browser + training\n(IRONSCALES + Push)", 41.3, GREY_L),
-        ("Check Point Harmony (e-mail)", 15.4, GREY_L),
-        ("Proofpoint Essentials (e-mail)", 13.2, GREY_L),
-        ("AegisOne (everything)", 4.8, GREEN)]
-lab_w, bar_x = 2.75, cx0 + 0.25 + 2.85
+tb(s, cx0 + 0.25, yb + 0.15, cwid - 0.5, 0.35, "LIST PRICE FOR A 100-PERSON OFFICE, PER YEAR (PKR LAKH)", size=12, color=BLUE, font=FB)
+bars = [("E-mail + training + browser\n(IRONSCALES top plan + Push)", 41.3, GREY_L),
+        ("Check Point Harmony, e-mail only", 15.4, GREY_L),
+        ("Proofpoint Essentials, e-mail only", 13.2, GREY_L),
+        ("AegisOne Business plan", 4.8, GREEN)]
+lab_w, bar_x = 2.85, cx0 + 0.25 + 2.95
 bar_max = cx0 + cwid - 0.95 - bar_x
 row_h = (bh - 0.65) / len(bars)
 for i, (nm, v, col) in enumerate(bars):
     y = yb + 0.58 + i * row_h
     us = nm.startswith("AegisOne")
-    tb(s, cx0 + 0.25, y, lab_w, row_h - 0.05, nm, size=11 if "\n" in nm else 12, color=GREEN if us else NAVY,
+    tb(s, cx0 + 0.25, y, lab_w, row_h - 0.05, nm, size=11, color=GREEN if us else NAVY,
        font=FX if us else FB, anchor=MSO_ANCHOR.MIDDLE, spacing=0.9)
     w = max(0.12, bar_max * v / 41.3)
     rect(s, bar_x, y + 0.1, w, row_h - 0.25, fill=col, radius=0.25)
     tb(s, bar_x + w + 0.1, y, 0.9, row_h - 0.05, f"{v:g}", size=14 if us else 13, color=GREEN if us else NAVY,
        font=FX, anchor=MSO_ANCHOR.MIDDLE)
-# admins
 rect(s, 13.85, yb, 5.25, bh, fill=NAVY, radius=0.05)
-tb(s, 14.1, yb + 0.15, 4.8, 0.35, "WHAT IT ADMINS SAY (r/msp)", size=12, color=SKY, font=FB)
-tb(s, 14.1, yb + 0.52, 4.85, bh - 0.6, [[("\u201cAvanan's phishing detection is significantly better\u2026 Avanan does not have "
-                                         "security awareness training, which is where Ironscales has the advantage.\u201d", {})],
-                                       [("Offices buy detection and training separately. AegisOne is both.", {"font": FB, "color": SKY, "space": 6})],
-                                       [("Source: r/msp, Avanan vs Proofpoint", {"size": 9, "color": GREY_L, "space": 4,
-                                                                          "link": "https://www.reddit.com/r/msp/comments/1c78w9n/avanan_vs_proofpoint/"})]],
-   size=12, color=WHITE, spacing=1.02)
-foot(s, [("Lowest list tier of each vendor (Nov 2026; vendors quote privately): Harmony £43/user/yr on UK G-Cloud, Jan 2026; IRONSCALES $3.89 "
-          "($7.29 with training, Capterra); Proofpoint $3.93 (authorised reseller); Push $5 (official page). AegisOne = Business plan, PKR 400. "
-          "PKR 280 = USD 1. Microsoft Defender comes inside Microsoft 365, so it is not bought separately.", {})], y=10.42)
+tb(s, 14.1, yb + 0.15, 4.8, 0.35, "WHERE THEY ARE AHEAD, AND OUR PLAN", size=12, color=SKY, font=FB)
+tb(s, 14.1, yb + 0.52, 4.85, bh - 0.6, [[("They are proven at large scale and filter mail on the server, before it arrives.", {})],
+                                       [("Our plan: Microsoft 365 and Google mail connectors, and 3 NASTP pilots in 2027.", {"font": FB, "color": SKY, "space": 8})]],
+   size=13, color=WHITE, spacing=1.05)
+foot(s, [("Features from each vendor's documentation (Check Point admin guide, Proofpoint packages, Push product pages). Lowest list prices, Nov 2026, "
+          "vendors quote privately: Harmony £43/user/yr (UK G-Cloud, Jan 2026); IRONSCALES $3.89, $7.29 with training (Capterra); Proofpoint $3.93 (authorised "
+          "reseller); Push $5 (official). PKR 280 = USD 1. Microsoft Defender comes inside Microsoft 365, so it is not bought separately.", {})], y=10.35)
 
 # ---- 6. Business model ------------------------------------------------------------------------------------------
 s = S[6]
