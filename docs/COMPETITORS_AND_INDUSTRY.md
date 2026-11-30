@@ -3,6 +3,26 @@
 For pitches and the viva. Vendor claims are marked as such; prices are list prices found on public pages and should be
 re-checked before they go on a slide. PKR figures use about PKR 280 per US dollar.
 
+## 0. The four main competitors (pitch slide 4, re-checked 2026-11-30)
+Microsoft Defender for Office 365 is left out on purpose: it comes inside Microsoft 365, so offices do not buy it as a
+separate product. Phish Radar (National CERT) is a free public link checker: a partner, not a rival.
+
+| Product | What it is | Price per user a month | Where it beats us | Where we beat it |
+|---|---|---|---|---|
+| [Check Point Harmony Email & Collaboration](https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-15/documents/718412/567430595658505-pricing-document-2026-01-19-1728.pdf) (ex-Avanan) | AI e-mail security through the Microsoft 365 / Google API; an MSP favourite | £43–80 a year on UK G-Cloud, Jan 2026 (about PKR 1,280–2,370 a month) | Strong detection (admins on [r/msp](https://www.reddit.com/r/msp/comments/1c78w9n/avanan_vs_proofpoint/)); plugs into the mail server | No training, no WhatsApp or browser cover, cloud only, no Urdu |
+| [IRONSCALES](https://www.capterra.com/p/201112/IRONSCALES/pricing/) | AI e-mail security with phishing simulation and training | $3.89 / 5.49 / 7.29 (PKR 1,090–2,040) | Closest to us on detection plus training; mailbox integration | Cloud only, e-mail only, no Urdu, 4–5× our price |
+| [Proofpoint Essentials](https://ironcovesolutions.com/en-US/technology/proofpoint-essentials) | E-mail security for small business | $3.93 / 5.37 / 8.14 from an authorised reseller, 2026 (PKR 1,100–2,280); the older [2021 list](https://www.proofpoint.com/sites/default/files/data-sheets/pfpt-au-ds-essentials-pricelist-msrp-us.pdf) was $2.75–5.33 | Brand, global threat data, filters before delivery | Training is an add-on; no browser, WhatsApp or Urdu; cloud only |
+| [Push Security](https://pushsecurity.com/pricing) | Browser extension that stops phishing pages and account takeover | $5 a year-billed, $6 monthly (PKR 1,400) | Deep browser identity protection | No e-mail or WhatsApp checks, no training, cloud only, no Urdu |
+
+What admins say (r/msp, Avanan vs Proofpoint): "Avanan's phishing detection is significantly better... Avanan does not have
+security awareness training, which is where Ironscales has the advantage." Another commenter: IRONSCALES has no
+pre-delivery filtering, so it needs a gateway or Exchange Online Protection in front. Reddit could not be read directly
+for more threads (the fetch was refused); this quote came through a search result.
+
+Honest answer if asked "why not just buy these?": they are stronger on global threat data and mail-server integration
+(we check mail in the browser today; Microsoft 365 and Google connectors are in the seed plan). We win on keeping data in
+the office, covering WhatsApp and the browser as well as e-mail, Urdu / Roman Urdu, and a price 3-5x lower in rupees.
+
 ## 1. Who offers the same thing
 
 | Group | Products | What they cover | What they do not |

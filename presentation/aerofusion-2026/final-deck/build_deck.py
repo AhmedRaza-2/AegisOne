@@ -374,50 +374,67 @@ foot(s, [("TAM: ", {}), ("TechSci Research 2025 (USD 2.68B in 2024 to 6.04B in 2
 # ---- 5. Competition ---------------------------------------------------------------------------------------------
 s = S[7]
 strip(s)
-head(s, "4 · Competition", "Others cover one slice. AegisOne covers the whole office.")
-cols = ["E-mail", "Web links", "WhatsApp\n& QR", "Urdu /\nRoman Urdu", "Data stays\nin office", "Staff\ntraining", "Price per user\na month"]
-rows = [("Microsoft Defender for Office 365", "https://www.microsoft.com/en-us/security/pricing/enterprise/featured-security-products",
-         [True, True, False, False, False, "Plan 2", "from PKR 560"]),
-        ("Proofpoint Essentials", "https://www.proofpoint.com/sites/default/files/data-sheets/pfpt-au-ds-essentials-pricelist-msrp-us.pdf",
-         [True, True, False, False, False, "add-on", "PKR 770–1,490"]),
-        ("Abnormal AI", "https://costbench.com/software/email-security/abnormal-security/",
-         [True, True, False, False, False, False, "quote only"]),
-        ("KnowBe4", "https://www.trustradius.com/products/knowbe4/pricing",
-         [False, False, False, False, False, True, "PKR 250–740"]),
-        ("Google Safe Browsing", "https://safebrowsing.google.com/",
-         [False, "known sites", False, False, False, False, "free"]),
-        ("Phish Radar (National CERT)", "https://digitalpakistan.pk/phish-radar-pakistans-new-tool-to-block-rising-online-scams/",
-         [False, "manual check", False, False, False, False, "free"]),
-        ("AegisOne", None, [True, True, True, True, True, True, "PKR 250–600"])]
-tx, cw0, cw, ry0, rh = 0.9, 5.1, 1.86, 3.05, 0.78
-rect(s, tx, ry0, cw0 + cw * len(cols), 0.95, fill=NAVY, radius=0.06)
-tb(s, tx + 0.25, ry0 + 0.1, cw0, 0.8, "Product", size=14, color=WHITE, font=FB, anchor=MSO_ANCHOR.MIDDLE)
+head(s, "4 · Competition", "The tools offices buy today are foreign cloud services. We are not.")
+cols = ["E-mail", "Browser /\nweb links", "WhatsApp", "Urdu &\nRoman Urdu", "On your\nown server", "Training\n& drills",
+        "Price per user a month"]
+rows = [("Check Point Harmony Email", "AI e-mail security (ex-Avanan)", "https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-15/documents/718412/567430595658505-pricing-document-2026-01-19-1728.pdf",
+         [True, False, False, False, False, False, "PKR 1,280–2,370"]),
+        ("IRONSCALES", "AI e-mail security + training", "https://www.capterra.com/p/201112/IRONSCALES/pricing/",
+         [True, False, False, False, False, True, "PKR 1,090–2,040"]),
+        ("Proofpoint Essentials", "E-mail security for SMBs", "https://ironcovesolutions.com/en-US/technology/proofpoint-essentials",
+         [True, False, False, False, False, "add-on", "PKR 1,100–2,280"]),
+        ("Push Security", "Browser phishing protection", "https://pushsecurity.com/pricing",
+         [False, True, False, False, False, False, "PKR 1,400"]),
+        ("AegisOne", "All of it, in one product", None, [True, True, True, True, True, True, "PKR 250–600"])]
+tx, cw0, cw, ry0, rh = 0.9, 5.0, 1.7, 3.0, 0.8
+widths = [cw] * 6 + [2.6]
+xs = [tx + cw0 + sum(widths[:j]) for j in range(len(widths))]
+total_w = cw0 + sum(widths)
+rect(s, tx, ry0, total_w, 0.85, fill=NAVY, radius=0.08)
+tb(s, tx + 0.25, ry0 + 0.05, cw0, 0.75, "Main competitors", size=14, color=WHITE, font=FB, anchor=MSO_ANCHOR.MIDDLE)
 for j, c in enumerate(cols):
-    tb(s, tx + cw0 + j * cw, ry0 + 0.08, cw, 0.8, c, size=12, color=WHITE, font=FB, align=PP_ALIGN.CENTER,
+    tb(s, xs[j], ry0 + 0.05, widths[j], 0.75, c, size=12, color=WHITE, font=FB, align=PP_ALIGN.CENTER,
        anchor=MSO_ANCHOR.MIDDLE, spacing=0.95)
-for i, (name, link, vals) in enumerate(rows):
-    y = ry0 + 1.0 + i * rh
+for i, (name, what, link, vals) in enumerate(rows):
+    y = ry0 + 0.92 + i * rh
     us = name == "AegisOne"
     if us:
-        rect(s, tx - 0.05, y - 0.04, cw0 + cw * len(cols) + 0.1, rh + 0.04, fill=GREEN_L, line=GREEN, lw=2, radius=0.12)
+        rect(s, tx - 0.05, y - 0.02, total_w + 0.1, rh + 0.02, fill=GREEN_L, line=GREEN, lw=2, radius=0.14)
     else:
-        line(s, tx, y + rh, tx + cw0 + cw * len(cols), y + rh)
-    runs = [(name, {"font": FX if us else FB, "color": GREEN if us else NAVY})]
+        line(s, tx, y + rh, tx + total_w, y + rh)
+    r1 = (name, {"font": FX if us else FB, "color": GREEN if us else NAVY, "size": 15})
     if link:
-        runs[0][1]["link"] = link
-    tb(s, tx + 0.25, y + 0.12, cw0 - 0.3, rh - 0.2, [runs], size=15, anchor=MSO_ANCHOR.MIDDLE)
+        r1[1]["link"] = link
+    tb(s, tx + 0.25, y + 0.07, cw0 - 0.3, rh - 0.1, [[r1], [(what, {"size": 11, "color": GREY})]], size=15, spacing=0.95)
     for j, v in enumerate(vals):
-        xc = tx + cw0 + j * cw + cw / 2
+        xc = xs[j] + widths[j] / 2
         if j == len(vals) - 1:
-            tb(s, xc - cw / 2, y + 0.12, cw, rh - 0.2, v, size=13, color=GREEN if us else NAVY, font=FX if us else FB,
+            tb(s, xs[j], y + 0.1, widths[j], rh - 0.2, v, size=14, color=GREEN if us else NAVY, font=FX if us else FB,
                align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         else:
-            check(s, xc - 0.18, y + 0.2, v)
-yu = ry0 + 1.0 + len(rows) * rh + 0.3
-for i, t in enumerate(["Runs on your own server", "E-mail + WhatsApp + web + QR", "Speaks Urdu & Roman Urdu", "Priced in rupees, from PKR 250"]):
-    label(s, 0.9 + i * 4.6, yu, 4.35, 0.62, t, ORANGE if i == 0 else NAVY, size=15)
-foot(s, [("Names link to each vendor's public pricing or listing (Nov 2026). Prices are list prices or public estimates, "
-          "converted at PKR 280 = USD 1; vendors quote privately. Phish Radar is a free government tool: a partner, not a rival.", {})])
+            check(s, xc - 0.18, y + 0.21, v)
+# honest comparison: where we win, where they are stronger, what admins say
+yb = ry0 + 0.92 + len(rows) * rh + 0.3
+bh = 10.3 - yb
+rect(s, 0.9, yb, 6.0, bh, fill=WHITE, line=GREEN, lw=2, radius=0.05)
+tb(s, 1.15, yb + 0.15, 5.6, 0.35, "WHERE AEGISONE WINS", size=12, color=GREEN, font=FB)
+tb(s, 1.15, yb + 0.52, 5.6, bh - 0.6, [[("✓  Data never leaves the office", {})], [("✓  WhatsApp and web, not only e-mail", {"space": 3})],
+                                       [("✓  Reads Urdu and Roman Urdu scams", {"space": 3})], [("✓  3–5× cheaper, billed in rupees", {"space": 3})]],
+   size=14, color=NAVY)
+rect(s, 7.1, yb, 6.0, bh, fill=WHITE, line=ORANGE, lw=2, radius=0.05)
+tb(s, 7.35, yb + 0.15, 5.6, 0.35, "WHERE THEY ARE STRONGER", size=12, color=ORANGE, font=FB)
+tb(s, 7.35, yb + 0.52, 5.6, bh - 0.6, [[("•  Global threat data from millions of inboxes", {})],
+                                       [("•  Plug straight into the mail server; we check mail in the browser today", {"space": 3})],
+                                       [("•  Years of track record and certifications", {"space": 3})]], size=14, color=NAVY)
+rect(s, 13.3, yb, 5.8, bh, fill=PALE, radius=0.05)
+tb(s, 13.55, yb + 0.15, 5.4, 0.35, "WHAT IT ADMINS SAY (REDDIT r/msp)", size=12, color=BLUE, font=FB)
+tb(s, 13.55, yb + 0.52, 5.35, bh - 0.6, [[("“Avanan's phishing detection is significantly better… Avanan does not have "
+                                         "security awareness training, which is where Ironscales has the advantage.”", {})],
+                                       [("Source: r/msp thread, Avanan vs Proofpoint", {"size": 10, "color": BLUE, "space": 6,
+                                                                                    "link": "https://www.reddit.com/r/msp/comments/1c78w9n/avanan_vs_proofpoint/"})]],
+   size=13, color=NAVY, spacing=1.05)
+foot(s, [("Prices (Nov 2026; vendors quote privately): Harmony £43–80/user/yr on UK G-Cloud Jan 2026; IRONSCALES $3.89–7.29 (Capterra); "
+          "Proofpoint $3.93–8.14 (authorised reseller); Push $5 (official page). PKR 280 = USD 1. Microsoft's own Defender comes with Microsoft 365, so it is not a separate purchase.", {})])
 
 # ---- 6. Business model ------------------------------------------------------------------------------------------
 s = S[6]
