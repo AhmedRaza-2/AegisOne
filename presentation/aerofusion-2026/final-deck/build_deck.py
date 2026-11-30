@@ -393,11 +393,11 @@ pageno(s, 7)
 # ---- 8. Financials ----------------------------------------------------------------------------------------------
 s = S[8]
 kicker(s, "06 · Financials")
-headline(s, [("Lean to build. ", False), ("Profitable", True), (" in year three.", False)])
+headline(s, [("Lean to build. ", False), ("Break-even", True), (" in year two.", False)])
 cd = CategoryChartData()
 cd.categories = ["2027 · 5 customers", "2028 · 15 customers", "2029 · 35 customers"]
 cd.add_series("Revenue (PKR lakh)", (10, 37, 91))
-cd.add_series("Costs (PKR lakh)", (20, 44, 68))
+cd.add_series("Costs (PKR lakh)", (12, 36, 60))
 gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(1.0), Inches(3.75), Inches(9.8), Inches(6.3), cd)
 ch = gf.chart
 ch.has_legend = True
@@ -422,16 +422,16 @@ ch.category_axis.tick_labels.font.name = F
 ch.category_axis.format.line.color.rgb = RULE_L
 facts = [("Cost to build so far", "Almost zero: free GPUs and free tools."),
          ("Each employee we protect", "Earns PKR 4,200 a year, costs about PKR 400 to serve."),
-         ("Break-even", "Mid-2029, at about 22 paying companies."),
-         ("We need", "PKR 25 lakh seed.")]
+         ("Break-even", "2028. From 2029, 18 companies cover every month."),
+         ("We need", "PKR 10 lakh seed.")]
 for i, (k, v) in enumerate(facts):
     y = 3.95 + i * 1.5
     last = i == len(facts) - 1
     hline(s, 11.5, X1, y, w=0.9)
     tb(s, 11.5, y + 0.2, 7.2, 0.4, k.upper(), size=12, font=FS, color=ACCENT, spc=200)
     tb(s, 11.5, y + 0.58, 7.2, 0.8, v, size=24 if last else 18, font=FB, bold=True, color=INK, spacing=1.05)
-foot(s, [("Plan in docs/BUSINESS_MODEL.md: 3 founders on modest stipends, 1 hire in 2028 and 1 more in 2029; customers "
-          "average 80 staff and pay after the free pilot. 1 crore = 100 lakh.", {})])
+foot(s, [("Plan in docs/BUSINESS_MODEL.md: 3 founders on small stipends, 1 hire in 2028 and 1 more in 2029; customers "
+          "average 80 staff and pay after the free pilot. Net: −2, +1, +31 lakh.", {})])
 pageno(s, 8)
 
 # ---- 9. Spinoff -------------------------------------------------------------------------------------------------
@@ -460,7 +460,7 @@ kicker(s, "08 · Team & ask", dark=True)
 headline(s, [("Built and tested. ", False), ("Ready for pilots.", True)], dark=True)
 asks = [("01", "NICAT Cohort 9", "Incubation, mentors and a network."),
         ("02", "3 pilots inside NASTP", "Aerospace and defence firms, free for 2 months."),
-        ("03", "PKR 25 lakh seed", "Enough to reach break-even in 2029.")]
+        ("03", "PKR 10 lakh seed", "Carries us to break-even in 2028.")]
 w = (X1 - X0 - 2 * 0.6) / 3
 for i, (n, t, d) in enumerate(asks):
     item(s, X0 + i * (w + 0.6), 3.85, w, n, t, d, dark=True, title_size=22)
@@ -475,7 +475,7 @@ tb(s, X0 + 6.2, 7.45, 11.2, 1.5, [[(n, {"color": WHITE, "font": FS}), ("   " + r
 tb(s, X0, 9.45, 11, 0.5, "One click should never cost a company.", size=22, font=FB, bold=True, color=WHITE)
 tb(s, X1 - 6.5, 9.5, 6.5, 0.45, "aegis-one-n6y9.vercel.app", size=16, font=FS, color=ACCENT_D,
    align=PP_ALIGN.RIGHT)
-tb(s, X0, 10.1, 16, 0.4, "Roadmap:  now, built and tested  ·  2027, 3 pilots and 5 customers  ·  2028, 15 customers  ·  "
+tb(s, X0, 10.1, 16, 0.4, "Roadmap:  now, built and tested  ·  2027, 3 pilots and 5 customers  ·  2028, 15 customers, break-even  ·  "
                         "2029, 35 customers and profit", size=13, color=GREY_L)
 pageno(s, 10)
 

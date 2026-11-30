@@ -96,20 +96,33 @@ than a year of AegisOne for the whole office.
 | Customers at year end | 5 | 15 | 35 |
 | Protected staff at year end (avg 80 per customer) | 400 | 1,200 | 2,800 |
 | Revenue (licences + setup) | PKR 10 lakh | PKR 37 lakh | PKR 91 lakh |
-| Costs | PKR 20 lakh | PKR 44 lakh | PKR 68 lakh |
-| Net result | −PKR 10 lakh | −PKR 7 lakh | +PKR 23 lakh |
+| Costs | PKR 12 lakh | PKR 36 lakh | PKR 60 lakh |
+| Net result | −PKR 2 lakh | +PKR 1 lakh (break-even) | +PKR 31 lakh |
 | Licence run-rate at year end | | | PKR 1.2 crore a year |
 
-Costs: 3 founders on modest stipends (PKR 40k, 70k, 90k a month in years 1 to 3), one support / sales hire in 2028 and
-a second in 2029 (about PKR 1 lakh a month each), plus servers, model retraining, events, company and legal costs.
+Where the costs go (PKR lakh):
+
+| | 2027 | 2028 | 2029 |
+|---|---|---|---|
+| 3 founders' stipends (25k / 60k / 80k each a month) | 9.0 | 21.6 | 28.8 |
+| Hired staff (support / sales, ~1 lakh a month; 1st from Apr 2028, 2nd from Jul 2029) | 0 | 9.0 | 18.0 |
+| Servers, tools and model retraining | 1.0 | 2.0 | 4.5 |
+| Company, legal and accounts | 0.8 | 1.2 | 2.5 |
+| Pilots, sales and events | 1.0 | 1.8 | 4.5 |
+| Other | 0.2 | 0.4 | 1.7 |
+| **Total** | **12** | **36** | **60** |
+
+About 80% of the cost is people. There is no cloud bill per scan because AegisOne runs on the customer's own server, and
+no office rent is assumed (NICAT incubation space or remote work).
 Assumptions: customers join evenly through each year, pay after the 2-month free pilot, average PKR 350 per seat a
-month and about PKR 75,000 setup on signing. Cash is lowest at about −PKR 19 lakh in September 2028; licences alone
-cover monthly costs from mid-2029 (about 22 paying companies). The **PKR 25 lakh seed** covers the low point with a
-~30% buffer: about 60% founders' stipends in year 1, 20% pilots and sales, 20% servers, legal and compliance.
+month and about PKR 75,000 setup on signing. Year 1 is a small loss, year 2 roughly pays for itself, year 3 is clearly
+profitable. Cash is lowest at about −PKR 6 lakh in June 2028; from April 2029 licences alone cover every month (about 18
+paying companies). The **PKR 10 lakh seed** covers the low point with a buffer: about 60% founders' stipends in year 1,
+20% pilots and sales, 20% servers, legal and compliance.
 
 How we become profitable: every seat brings about PKR 4,200 a year and costs about PKR 400 to serve, so each new
-customer adds almost pure margin once the team is paid for. With costs kept to a small team, about 22 paying companies
-cover the monthly bill; everything after that is profit.
+customer adds almost pure margin once the small team is paid for. About 18 paying companies cover the monthly bill;
+everything after that is profit.
 
 ## 7. How we sell
 
