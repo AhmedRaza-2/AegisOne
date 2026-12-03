@@ -1,3 +1,118 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:e03398386d751835f84fb08ccf0eae9bd8c2745c973c25d6e0f3ee3e649c4038
-size 3229
+{
+  "timestamp": "2026-04-22T08:18:41.587136",
+  "device": "cuda",
+  "model_params": {
+    "total": 69883489,
+    "trainable": 3520609,
+    "frozen": 66362880,
+    "trainable_pct": 5.037826603076444
+  },
+  "config": {
+    "dataset_path": "final_phishing_dataset_email.csv",
+    "max_seq_len": 512,
+    "train_ratio": 0.7,
+    "val_ratio": 0.15,
+    "test_ratio": 0.15,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.1,
+    "lstm_hidden": 256,
+    "attn_heads": 8,
+    "dropout": 0.3,
+    "epochs": 5,
+    "batch_size": 16,
+    "lr_lora": 2e-05,
+    "lr_heads": 0.001,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "early_stop_patience": 3,
+    "warmup_steps": 500,
+    "seed": 42,
+    "num_workers": 2,
+    "save_path": "best_phishing_model.pt",
+    "metrics_path": "training_metrics.json"
+  },
+  "training_history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.09293000454026988,
+      "train_acc": 0.9744446984417267,
+      "val_loss": 0.14438403383171408,
+      "val_acc": 0.987242743476908,
+      "val_f1": 0.9872845686943423,
+      "val_auc": 0.9971813046887557,
+      "val_precision": 0.9841017488076311,
+      "val_recall": 0.9904880433816339,
+      "epoch_time": 1417.6790330410004
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.04744793846773881,
+      "train_acc": 0.9900179068083972,
+      "val_loss": 0.06025064314643577,
+      "val_acc": 0.9913321776236832,
+      "val_f1": 0.9913429522752497,
+      "val_auc": 0.997571828575374,
+      "val_precision": 0.9901560837176304,
+      "val_recall": 0.9925326695706285,
+      "epoch_time": 1407.202021598816
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.02643683948741568,
+      "train_acc": 0.9943326856402637,
+      "val_loss": 0.043485924230449884,
+      "val_acc": 0.9936435969240344,
+      "val_f1": 0.9936717263353543,
+      "val_auc": 0.9983660433163839,
+      "val_precision": 0.989337328163553,
+      "val_recall": 0.9980442706018313,
+      "epoch_time": 1403.1108434200287
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.012978052689995394,
+      "train_acc": 0.9968282089381644,
+      "val_loss": 0.026146626677314513,
+      "val_acc": 0.9949326576876917,
+      "val_f1": 0.9949405290253861,
+      "val_auc": 0.9991550339483314,
+      "val_precision": 0.9934414606044492,
+      "val_recall": 0.9964441283669659,
+      "epoch_time": 1402.6771216392517
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.006325656318586621,
+      "train_acc": 0.9982950432430373,
+      "val_loss": 0.04429780242268601,
+      "val_acc": 0.9945770547184068,
+      "val_f1": 0.9945845170454546,
+      "val_auc": 0.998611608055693,
+      "val_precision": 0.993261813990602,
+      "val_recall": 0.9959107476220108,
+      "epoch_time": 1399.8005800247192
+    }
+  ],
+  "test_metrics": {
+    "loss": 0.030048092309418132,
+    "accuracy": 0.9943106053871456,
+    "f1": 0.9943217105846863,
+    "precision": 0.9924725469358838,
+    "recall": 0.9961777777777778,
+    "auc_roc": 0.9991275130393551,
+    "mcc": 0.9886280978006762,
+    "confusion_matrix": [
+      [
+        11163,
+        85
+      ],
+      [
+        43,
+        11207
+      ]
+    ]
+  },
+  "inference_speed_ms": 33.386548360188804,
+  "total_train_time_minutes": 117.59349813063939
+}

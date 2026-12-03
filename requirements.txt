@@ -16,6 +16,7 @@ aiosmtplib>=3.0.0
 
 # Database
 sqlalchemy>=2.0.0
+greenlet>=3.0.0         # needed by SQLAlchemy asyncio; not installed automatically
 aiosqlite>=0.19.0       # SQLite async driver (dev / local)
 asyncpg>=0.29.0         # PostgreSQL async driver (Docker / production)
 python-dotenv>=1.0.0    # loads .env files via load_dotenv()
@@ -26,6 +27,7 @@ cachetools>=5.3.0
 # Machine Learning & AI
 torch
 torchvision
+six                     # imported by torchvision, which does not declare it
 transformers
 peft
 scikit-learn
