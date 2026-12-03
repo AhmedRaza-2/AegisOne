@@ -315,3 +315,5 @@ AIML/message/kaggle/dataset_ru/
 
 # Third-party competition document (kept out of the public repo; in the private zip)
 AFII2026_Participant_Guidebook_AeroHack.pdf
+!frontend/dashboard/src/app/dashboard/employee/downloads/
+~$*

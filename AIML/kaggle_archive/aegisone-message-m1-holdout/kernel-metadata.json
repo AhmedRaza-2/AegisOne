@@ -1,0 +1,23 @@
+{
+  "id": "ahmedraza2009/aegisone-message-m1-holdout",
+  "id_no": 142221689,
+  "title": "AegisOne Message M1 holdout",
+  "code_file": "aegisone-message-m1-holdout.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "ahmedraza2009/aegisone-message-data"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:9a6bcfda6d03b2cd9aa347ee8c1bae62043328ed0f4afe9bda014e4f8bbf9435",
+  "machine_shape": "NvidiaTeslaT4"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "ahmedraza2009/aegisone-scam-rewrites",
+  "id_no": 146586886,
+  "title": "AegisOne Scam Rewrites",
+  "code_file": "aegisone-scam-rewrites.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "ahmedraza2009/aegisone-message-data"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "machine_shape": "NvidiaTeslaT4"
+}

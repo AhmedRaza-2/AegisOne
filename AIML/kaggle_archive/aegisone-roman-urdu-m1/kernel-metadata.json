@@ -1,0 +1,23 @@
+{
+  "id": "ahmedraza2009/aegisone-roman-urdu-m1",
+  "id_no": 145049785,
+  "title": "AegisOne Roman Urdu M1",
+  "code_file": "aegisone-roman-urdu-m1.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "ahmedraza2009/aegisone-roman-urdu-data"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:de153e6d303881930c51286216393d56f56b26458d0661350305a1e8144eea01",
+  "machine_shape": "NvidiaTeslaT4"
+}

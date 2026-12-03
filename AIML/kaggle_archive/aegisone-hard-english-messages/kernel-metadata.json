@@ -1,0 +1,21 @@
+{
+  "id": "ahmedraza2009/aegisone-hard-english-messages",
+  "id_no": 143101733,
+  "title": "AegisOne Hard English Messages",
+  "code_file": "aegisone-hard-english-messages.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:de153e6d303881930c51286216393d56f56b26458d0661350305a1e8144eea01",
+  "machine_shape": "NvidiaTeslaT4"
+}
