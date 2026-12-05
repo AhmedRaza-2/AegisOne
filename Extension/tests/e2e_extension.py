@@ -38,7 +38,7 @@ API = "http://localhost:8765"
 ORG = "zz_ext_org"
 EMAIL, PW = "zz_ext_emp@x.invalid", "ZzExt#2026-pass"
 PHISH_HOST = "hbl-corp-verify.info"
-SAFE_HOST = "docs.python.org"            # Tranco-listed domain served locally: must stay quiet
+SAFE_HOST = "example.com"                # Tranco-listed, no HSTS preload (docs.python.org is forced to HTTPS by Chrome)
 BAD_HOST = "paypa1-secure-login.zzext-test.top"
 FILES_HOST = "files.zzext-test.top"
 SITE = ROOT / "presentation/demo-video/record/site"
@@ -79,7 +79,7 @@ async def _db(action):
 def build_site(d: Path, port: int):
     shutil.copy(SITE / "login.html", d / "login.html")
     shutil.copy(SITE / "docs.html", d / "docs.html")
-    bad = f"http://{BAD_HOST}:{port}/verify?acct=7"
+    bad = f"http://{BAD_HOST}/verify?acct=7"
     (d / "links.html").write_text(f"""<!doctype html><html><head><meta charset="utf-8"><title>Team links</title></head><body>
 <h1>Useful links</h1>
 <p><a id="good" href="https://github.com/python/cpython/issues/1">CPython issue tracker</a></p>
@@ -91,12 +91,12 @@ def build_site(d: Path, port: int):
   root.innerHTML = '<a id="shadow_bad" href="{bad}&s=1">PayPal account review</a>';
 </script></body></html>""", encoding="utf-8")
     import qrcode
-    qrcode.make(f"http://hbl-verify-account.zzext-test.top:{port}/login").save(d / "qr.png")
+    qrcode.make(f"http://hbl-verify-account.zzext-test.top/login").save(d / "qr.png")
     (d / "qr.html").write_text("""<!doctype html><html><head><meta charset="utf-8"><title>Scan to pay</title></head><body>
 <h1>Pay your bill</h1><p>Scan the code with your phone:</p><img id="qr" src="qr.png" width="240" height="240" alt="QR"></body></html>""", encoding="utf-8")
     (d / "Invoice_2026.exe").write_bytes(b"MZ" + b"\0" * 2048)
     (d / "download.html").write_text(f"""<!doctype html><html><head><meta charset="utf-8"><title>Invoice</title></head><body>
-<h1>Your invoice is ready</h1><a id="dl" href="http://{FILES_HOST}:{port}/Invoice_2026.exe">Download invoice</a></body></html>""", encoding="utf-8")
+<h1>Your invoice is ready</h1><a id="dl" href="http://{FILES_HOST}/Invoice_2026.exe">Download invoice</a></body></html>""", encoding="utf-8")
 
 
 def free_port():
@@ -155,7 +155,7 @@ def main(headed=False):
 
             # 2. ordinary page on a reputable domain: widget, no warning
             pg = ctx.new_page()
-            pg.goto(f"http://{SAFE_HOST}:{port}/docs.html", wait_until="domcontentloaded")
+            pg.goto(f"http://{SAFE_HOST}/docs.html", wait_until="domcontentloaded")
             try:
                 pg.locator("#aegis-widget-v2").wait_for(timeout=20000)
                 chk("risk widget shown on an ordinary page", True)
@@ -166,7 +166,7 @@ def main(headed=False):
             chk("no phishing warning on the ordinary page", not warned)
 
             # 3. fake bank login: warning, then credential alert while typing
-            pg.goto(f"http://{PHISH_HOST}:{port}/login.html", wait_until="domcontentloaded")
+            pg.goto(f"http://{PHISH_HOST}/login.html", wait_until="domcontentloaded")
             try:
                 pg.locator("#aegis-s-title", has_text="Phishing").wait_for(timeout=40000)
                 chk("phishing warning on the fake bank page", True)
@@ -188,7 +188,7 @@ def main(headed=False):
 
             # 4. links: normal, shadow DOM, iframe
             pg2 = ctx.new_page()
-            pg2.goto(f"http://{SAFE_HOST}:{port}/links.html", wait_until="domcontentloaded")
+            pg2.goto(f"http://{SAFE_HOST}/links.html", wait_until="domcontentloaded")
             pg2.wait_for_timeout(15000)
             badges = pg2.evaluate("""() => {
                 const after = (el) => el && el.nextElementSibling && el.nextElementSibling.classList.contains('aegis-link-badge') ? el.nextElementSibling.className : '';
@@ -210,7 +210,7 @@ def main(headed=False):
 
             # 5. QR code
             pg3 = ctx.new_page()
-            pg3.goto(f"http://{SAFE_HOST}:{port}/qr.html", wait_until="domcontentloaded")
+            pg3.goto(f"http://{SAFE_HOST}/qr.html", wait_until="domcontentloaded")
             try:
                 lab = pg3.locator("[data-aegis-qr-label]").first
                 lab.wait_for(timeout=40000)
@@ -222,7 +222,7 @@ def main(headed=False):
 
             # 6. download guard
             pg4 = ctx.new_page()
-            pg4.goto(f"http://{SAFE_HOST}:{port}/download.html", wait_until="domcontentloaded")
+            pg4.goto(f"http://{SAFE_HOST}/download.html", wait_until="domcontentloaded")
             pg4.wait_for_timeout(15000)   # same settle time as the links page: the scanner scores links after load
             print("  #dl before click:", pg4.evaluate("() => { const a = document.getElementById('dl'); const n = a.nextElementSibling; "
                                                       "return JSON.stringify({danger: a.dataset.aegisDanger || null, badge: n ? n.className : null, style: a.style.borderBottom}); }"), flush=True)
@@ -240,10 +240,10 @@ def main(headed=False):
                 chk("click on a risky .exe link is stopped", False, e)
             # the download guard on its own: a download the page did not start through a link (e.g. a script)
             pg5 = ctx.new_page()
-            pg5.goto(f"http://{SAFE_HOST}:{port}/docs.html", wait_until="domcontentloaded")
+            pg5.goto(f"http://{SAFE_HOST}/docs.html", wait_until="domcontentloaded")
             pg5.bring_to_front()
             pg5.wait_for_timeout(2500)
-            sw.evaluate(f"async () => {{ chrome.downloads.download({{url: 'http://{FILES_HOST}:{port}/Invoice_2026.exe'}}); }}")
+            sw.evaluate(f"async () => {{ chrome.downloads.download({{url: 'http://{FILES_HOST}/Invoice_2026.exe'}}); }}")
             try:
                 pg5.locator("#aegis-dl-block").wait_for(timeout=40000)
                 chk("download guard holds a risky .exe and asks the user", True)
