@@ -517,7 +517,8 @@ async def execute_setup(body: SetupExecuteRequest, http_request: Request, backgr
 
         # Persistent Organization SMTP storage
         org_id_val = request.orgId or "org_default"
-        org = await _get_or_create_org(db, org_id_val, "AegisOne")
+        # No name here: passing one renamed the customer's organisation (set by /structure/save) on every run.
+        org = await _get_or_create_org(db, org_id_val)
 
         for target_org in [org]:
             if request.smtpHost:
@@ -664,7 +665,10 @@ async def get_session(session_id: str, db: AsyncSession = Depends(get_db), admin
 
 @router.post("/reset-organization")
 async def reset_organization(db: AsyncSession = Depends(get_db), admin=Depends(_require_admin)):
-    """Hard reset of the CALLER'S organization only: purges its non-admin accounts, departments and security telemetry."""
+    """Hard reset of the CALLER'S organization only: purges its non-admin accounts, departments, security telemetry,
+    incidents and reports, notifications, awareness campaigns and the training examples built from those reports.
+    Kept on purpose: audit log, security policies (block/allow lists), integrations, and trained model versions
+    (an admin can revert those to base on the AI Models page)."""
     org_id = _admin_org(admin)
     try:
         from api.database.models import (
@@ -673,8 +677,17 @@ async def reset_organization(db: AsyncSession = Depends(get_db), admin=Depends(_
             EmailSecurityEvent, ThreatReport, DashboardStatistic,
             OrganizationAnalyticsState, HoverScan
         )
-        # 1. Org-scoped telemetry / analytics (every table below carries organization_id)
-        for model in (WebsiteScan, SecurityEvent, DownloadEvent, CredentialEvent, ManualScan,
+        from api.database.models import (
+            TrainingCandidate, Incident, Notification, XAIReport,
+            SimulationCampaign, SimulationTarget, TrainingAssignment,
+        )
+        # 1. Org-scoped telemetry / analytics (every table below carries organization_id).
+        # Training examples go BEFORE incidents: their incident link is ON DELETE SET NULL, so they used to
+        # survive the reset and feed the next retrain with data about people the reset had just deleted.
+        # Deleting an incident cascades to its incident_reports in the database.
+        for model in (TrainingCandidate, Incident, Notification, XAIReport,
+                      SimulationTarget, SimulationCampaign, TrainingAssignment,
+                      WebsiteScan, SecurityEvent, DownloadEvent, CredentialEvent, ManualScan,
                       EmailSecurityEvent, HoverScan, ThreatReport, DashboardStatistic,
                       OrganizationAnalyticsState, Device):
             if hasattr(model, "organization_id"):

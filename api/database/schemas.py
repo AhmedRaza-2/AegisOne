@@ -35,6 +35,7 @@ class ScanType(str, Enum):
     IMAGE = "image"
     DOCUMENT = "document"
     ATTACHMENT = "attachment"
+    WHATSAPP = "whatsapp"   # /scan/whatsapp/batch logs with this; /analytics/whatsapp reads it back
     AUTO = "auto"
 
 
@@ -109,10 +110,14 @@ class UserInfo(BaseModel):
             
             return {
                 "id": data.id,
+                "organization_id": getattr(data, "organization_id", None),
                 "email": data.email,
                 "full_name": data.full_name,
                 "role": data.role,
                 "department": dept_name,
+                "account_status": getattr(data, "account_status", None) or "active",
+                "approved_by": getattr(data, "approved_by", None),
+                "status_reason": getattr(data, "status_reason", None),
                 "created_at": data.created_at
             }
         return data

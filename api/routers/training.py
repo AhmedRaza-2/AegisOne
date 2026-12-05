@@ -31,6 +31,24 @@ logger = logging.getLogger("aegisone.training_router")
 router = APIRouter(prefix="/admin", tags=["Admin Local Training & Models"])
 
 
+def _readiness_for(model_type: str, usable) -> Dict[str, Any]:
+    """How many verified examples the trainer for this model type can actually use.
+
+    Must match api/services/local_trainer.run_background_retraining: the v2 email/text detectors
+    re-fit their head on the verified MESSAGES (embed_retrain); every other type calibrates on the
+    model's score at detection time. The summary page and the retrain gate both use this, so the
+    button never refuses what the page calls ready (or starts a job the trainer cannot run)."""
+    from api.services import model_orchestrator as mo
+    if model_type in ("email", "text") and model_type in mo.V2_HEADS:
+        from api.services import embed_retrain
+        _m, y_, _skipped = embed_retrain.samples_from_candidates(model_type, usable)
+        rd = calibration.readiness(int((y_ == 1).sum()), int((y_ == 0).sum()))
+        rd["method"] = "embedding_head"
+        return rd
+    _p, y_, _skipped = calibration.extract_samples(usable)
+    return calibration.readiness(int((y_ == 1).sum()), int((y_ == 0).sum()))
+
+
 # ═══════════════════════════════════════════════════════════════
 # PHASE 2: TRAINING CANDIDATE VIEWS
 # ═══════════════════════════════════════════════════════════════
@@ -75,18 +93,9 @@ async def get_training_candidates_summary(
             rejected_count += 1
 
     readiness = {}
-    from api.services import model_orchestrator as mo
     for mt in ("url", "email", "text", "image"):
         usable = [c for c in candidates if c.model_type == mt and c.status in ("pending", "used")]
-        if mt in ("email", "text") and mt in mo.V2_HEADS:
-            # the v2 detectors re-fit their head on the verified MESSAGES (embed_retrain), not on old scores
-            from api.services import embed_retrain
-            _m, y_, _skipped = embed_retrain.samples_from_candidates(mt, usable)
-            readiness[mt] = calibration.readiness(int((y_ == 1).sum()), int((y_ == 0).sum()))
-            readiness[mt]["method"] = "embedding_head"
-        else:
-            p_, y_, _skipped = calibration.extract_samples(usable)
-            readiness[mt] = calibration.readiness(int((y_ == 1).sum()), int((y_ == 0).sum()))
+        readiness[mt] = _readiness_for(mt, usable)
         readiness[mt]["pending"] = sum(1 for c in candidates if c.model_type == mt and c.status == "pending")
 
     return TrainingCandidateSummary(
@@ -187,8 +196,7 @@ async def trigger_model_retraining(
         TrainingCandidate.model_type == model_type,
         TrainingCandidate.status.in_(["pending", "used"]),
     ))
-    _p, _y, _skipped = calibration.extract_samples(all_res.scalars().all())
-    rd = calibration.readiness(int((_y == 1).sum()), int((_y == 0).sum()))
+    rd = _readiness_for(model_type, all_res.scalars().all())
     if not rd["ready"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

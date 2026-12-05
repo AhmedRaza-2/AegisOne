@@ -66,6 +66,17 @@ async def submit_report(
     target_ref = payload.target_ref or payload.scan_id or payload.event_id or "Unknown Target"
     evidence = await build_report_evidence(db, org_id, payload.scan_id, payload.evidence, target_ref, payload.risk_score)
 
+    # A pasted e-mail / message is kept (redacted, clipped) so that when an admin verifies the report it
+    # can become a training example for the organisation's e-mail/text detector (routers/incidents.py
+    # reads evidence["subject"/"body"]). Before this, no client path ever stored the message, so the
+    # e-mail model could never collect usable examples. Only for message reports; never for pages.
+    if (payload.target_type or "").lower() in ("email", "text") and isinstance(payload.evidence, dict):
+        from api.services.redaction import redact_text
+        for key, limit in (("subject", 300), ("body", 4000), ("sender", 200)):
+            val = payload.evidence.get(key)
+            if isinstance(val, str) and val.strip():
+                evidence[key] = (redact_text(val.strip()) or "")[:limit]
+
     # Correlation check: look for an existing OPEN or INVESTIGATING incident in the same org with matching reference
     existing_incident = None
     if target_ref and target_ref != "Unknown Target":

@@ -40,6 +40,7 @@ export default function ReportPage() {
   const [url, setUrl] = useState("");
   const [severity, setSeverity] = useState("medium");
   const [description, setDescription] = useState("");
+  const [messageText, setMessageText] = useState("");
   const [attachId, setAttachId] = useState("");
   const [recent, setRecent] = useState<any[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -82,6 +83,8 @@ export default function ReportPage() {
             ],
             summary: `${selectedKind.label} — reported by the employee with ${sev.label.toLowerCase()} severity`,
             captured_at: new Date().toISOString(),
+            // The pasted message (redacted on the server) lets a verified report teach the organisation's e-mail/text model
+            ...(kind === "message" && !attached && messageText.trim() ? { body: messageText.trim().slice(0, 4000) } : {}),
           },
         }),
       });
@@ -90,7 +93,7 @@ export default function ReportPage() {
         throw new Error(typeof body.detail === "string" ? body.detail : "Failed to submit report.");
       }
       toast("Report submitted. Your manager and security team can now review it with the evidence you attached.");
-      setTitle(""); setUrl(""); setDescription(""); setSeverity("medium"); setAttachId("");
+      setTitle(""); setUrl(""); setDescription(""); setMessageText(""); setSeverity("medium"); setAttachId("");
     } catch (err: any) {
       toast(err.message || "Failed to submit report. Please try again.", "error");
     } finally {
@@ -168,6 +171,17 @@ export default function ReportPage() {
             </div>
           )}
         </div>
+
+        {kind === "message" && !attached && (
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-surface-500 mb-1.5">
+              Paste the message <span className="font-normal normal-case text-surface-400">(optional, helps your organisation&apos;s AI learn)</span>
+            </label>
+            <textarea value={messageText} onChange={e => setMessageText(e.target.value)} rows={5} maxLength={4000}
+              placeholder="Copy the suspicious email or SMS text here. Addresses, card and account numbers are removed before it is stored."
+              className={`${field} resize-y`} />
+          </div>
+        )}
 
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-surface-500 mb-2">How serious does it look?</label>
