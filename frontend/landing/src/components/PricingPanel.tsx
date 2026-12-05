@@ -223,8 +223,8 @@ export default function PricingPanel({ isOpen, onClose, onSelectPlan }: PricingP
                       type="button"
                       disabled={!fits && !isEnterprise}
                       onClick={() => onSelectPlan(plan.id, q.billing, seats)}
-                      className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2 group cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D4CFF] ${isPopular
-                        ? 'bg-[#6D4CFF] hover:bg-[#5935EB] text-white shadow-md shadow-[#6D4CFF]/25'
+                      className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2 group cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3D6C90] ${isPopular
+                        ? 'bg-[#3D6C90] hover:bg-[#2E5580] text-white shadow-md shadow-[#3D6C90]/25'
                         : 'bg-[#0A1931] hover:bg-slate-800 text-white'
                         }`}
                     >

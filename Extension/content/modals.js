@@ -80,8 +80,8 @@ export function showWarningModal({ score, verdict, threat_type, top_factors, url
         <p style="font-size:11px;color:#94a3b8;margin:0 0 4px;word-break:break-all;line-height:1.3;">${esc(shortURL(url, 45))}</p>
         <p style="font-size:10px;color:#64748b;margin:0 0 12px;">Threat Classification: <strong style="color:${scoreColor};">${esc(threatLabel)}</strong></p>
         ${(isDanger || isWarn) ? `
-        <div style="text-align:left;background:rgba(109,76,255,0.10);border:1px solid rgba(145,121,255,0.35);border-radius:6px;padding:8px 12px;margin-bottom:12px;">
-          <p style="font-size:8.5px;text-transform:uppercase;color:#b4a2ff;font-weight:700;margin:0 0 4px;letter-spacing:0.4px;">💡 Quick tip</p>
+        <div style="text-align:left;background:rgba(74,127,167,0.12);border:1px solid rgba(92,147,190,0.35);border-radius:6px;padding:8px 12px;margin-bottom:12px;">
+          <p style="font-size:8.5px;text-transform:uppercase;color:#8FB6D6;font-weight:700;margin:0 0 4px;letter-spacing:0.4px;">💡 Quick tip</p>
           <p style="font-size:10.5px;color:#e2e8f0;margin:0;line-height:1.4;">${esc(_tipFor(threat_type, factorsList))}</p>
         </div>` : ""}
         ${factorsHtml ? `

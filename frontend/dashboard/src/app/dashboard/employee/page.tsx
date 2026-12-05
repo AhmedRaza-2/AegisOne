@@ -148,11 +148,11 @@ export default function EmployeeDashboard() {
   }, [urlScans, imageScans, fileScans, webScans, emailScans, emailScansTotal, distType]);
 
   const rawDistribution = [
-    { name: 'Emails', value: scanBreakdown.email, color: '#6366F1' },
+    { name: 'Emails', value: scanBreakdown.email, color: '#3D6C90' },
     { name: 'URLs', value: scanBreakdown.url, color: '#5C93BE' },
     { name: 'Images', value: scanBreakdown.image, color: '#F59E0B' },
     { name: 'Downloads', value: scanBreakdown.attachment, color: '#EF4444' },
-    { name: 'Websites', value: scanBreakdown.website, color: '#5C93BE' }
+    { name: 'Websites', value: scanBreakdown.website, color: '#9CC0DD' }
   ].filter(d => d.value > 0);
 
   const threatDistribution = rawDistribution.length > 0 ? rawDistribution : [{ name: 'No Scans Yet', value: 1, color: '#334155' }];

@@ -119,19 +119,19 @@ function SidebarContent({
         onClick={() => setMobileOpen(false)}
         prefetch={true}
         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all relative group ${inset ? "ml-4" : ""} ${active
-          ? "bg-white/[0.08] text-white font-semibold"
-          : "text-surface-300/80 hover:text-white hover:bg-white/[0.04]"
+          ? "bg-accent-50 text-accent-800 font-semibold dark:bg-white/[0.08] dark:text-white"
+          : "text-surface-500 hover:text-surface-900 hover:bg-surface-100/70 dark:text-surface-300/80 dark:hover:text-white dark:hover:bg-white/[0.04]"
           }`}
         title={collapsed ? item.label : undefined}
         aria-current={active ? "page" : undefined}
       >
-        {active && <span aria-hidden="true" className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-accent-400" />}
-        <item.icon className={`shrink-0 transition-colors ${active ? 'w-[18px] h-[18px]' : 'w-[18px] h-[18px] group-hover:text-surface-800 dark:group-hover:text-surface-300'}`} />
+        {active && <span aria-hidden="true" className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-accent-600 dark:bg-accent-400" />}
+        <item.icon className="shrink-0 w-[18px] h-[18px] transition-colors" />
         {!collapsed && <span className="flex-1 text-left">{item.label}</span>}
 
         {item.label === "Communication" && unreadCount > 0 && (
           collapsed ? (
-            <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-accent-600 ring-2 ring-white dark:ring-[#0F2038]"></div>
+            <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-accent-600 ring-2 ring-white dark:ring-[#0B1A33]"></div>
           ) : (
             <span className="w-5 h-5 rounded-full bg-accent-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-sm">
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -149,7 +149,7 @@ function SidebarContent({
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="AegisOne Logo" className="w-9 h-9 object-contain shrink-0" />
             <div className="flex flex-col">
-              <span className="text-[17px] font-bold tracking-tight text-white leading-tight">AegisOne</span>
+              <span className="text-[17px] font-bold tracking-tight text-surface-900 dark:text-white leading-tight">AegisOne</span>
               <span className="text-[10px] text-surface-500 dark:text-surface-400 uppercase tracking-widest font-semibold">{roleBadge?.label || "Enterprise"} Portal</span>
             </div>
           </div>
@@ -187,8 +187,8 @@ function SidebarContent({
       <div className="p-4 shrink-0 mt-auto border-t border-surface-200 dark:border-white/[0.04] relative">
         {!collapsed && (
           <div className="flex items-center gap-3 p-2 -m-2 rounded-lg transition-colors">
-            <div className="w-9 h-9 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center overflow-hidden shrink-0">
-              <span className="text-sm font-bold text-white">{initials}</span>
+            <div className="w-9 h-9 rounded-full bg-accent-50 ring-1 ring-accent-200 dark:bg-white/10 dark:ring-white/15 flex items-center justify-center overflow-hidden shrink-0">
+              <span className="text-sm font-bold text-accent-800 dark:text-white">{initials}</span>
             </div>
             <div className="flex flex-col min-w-0 flex-1">
               <span className="text-sm font-semibold text-surface-900 dark:text-white truncate">{user?.fullName || user?.full_name || user?.name || "User"}</span>
@@ -501,9 +501,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-surface-50 dark:bg-[#0A1931] flex transition-colors duration-300 font-sans">
+      {/* Mobile navigation drawer (below md the sidebar is hidden; the header menu button opens this) */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col bg-white dark:bg-[#0B1A33] border-r border-surface-200 dark:border-white/[0.06] text-surface-900 dark:text-white shadow-2xl">
+            <button onClick={() => setMobileOpen(false)} aria-label="Close navigation menu" className="absolute top-5 right-4 p-1.5 rounded-lg text-surface-500 hover:text-surface-900 hover:bg-surface-100 dark:text-surface-400 dark:hover:text-white dark:hover:bg-white/[0.06] z-10">
+              <X className="w-5 h-5" />
+            </button>
+            <SidebarContent
+              collapsed={false}
+              navItems={navItems}
+              pathname={pathname}
+              router={router}
+              initials={initials}
+              user={user}
+              roleBadge={roleBadge}
+              handleLogout={handleLogout}
+              setMobileOpen={setMobileOpen}
+              theme={theme}
+              toggleTheme={toggleTheme}
+              unreadCount={unreadCount}
+            />
+          </aside>
+        </div>
+      )}
+
       <aside
-        // 30% navy structure in both themes: the `dark` class makes the sidebar use its dark-mode styles everywhere
-        className={`dark hidden md:flex flex-col border-r border-white/[0.06] bg-[#0B1A33] text-white shrink-0 h-screen sticky top-0 z-50 ${isDragging ? '' : 'transition-all duration-300'}`}
+        // Follows the light/dark theme: white panel in light mode, navy in dark mode
+        className={`hidden md:flex flex-col border-r border-surface-200 dark:border-white/[0.06] bg-white dark:bg-[#0B1A33] text-surface-900 dark:text-white shrink-0 h-screen sticky top-0 z-50 ${isDragging ? '' : 'transition-all duration-300'}`}
         style={{ width: collapsed ? 80 : sidebarWidth }}
       >
         <SidebarContent

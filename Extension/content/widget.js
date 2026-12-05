@@ -669,13 +669,13 @@ function _injectStyles() {
     .aegis-actions.hidden { display: none !important; }
     .aegis-btn-primary {
       flex: 1.2 !important; padding: 6px 8px !important; font-size: 10.5px !important; font-weight: 700 !important;
-      background: linear-gradient(135deg, #3D6C90, #9333ea) !important;
+      background: linear-gradient(135deg, #4A7FA7, #1A3D63) !important;
       color: #ffffff !important; border: none !important; border-radius: 7px !important; cursor: pointer !important;
       transition: all 0.2s !important; font-family: inherit !important;
-      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.35) !important;
+      box-shadow: 0 3px 10px rgba(61, 108, 144, 0.35) !important;
       text-align: center !important;
     }
-    .aegis-btn-primary:hover { opacity: 0.92 !important; transform: translateY(-1px) !important; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.5) !important; }
+    .aegis-btn-primary:hover { opacity: 0.92 !important; transform: translateY(-1px) !important; box-shadow: 0 4px 14px rgba(61, 108, 144, 0.5) !important; }
     .aegis-btn-secondary {
       flex: 1 !important; padding: 6px 8px !important; font-size: 10.5px !important; font-weight: 600 !important;
       background: rgba(255, 255, 255, 0.06) !important; color: #cbd5e1 !important;

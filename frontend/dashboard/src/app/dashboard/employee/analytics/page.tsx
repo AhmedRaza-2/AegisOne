@@ -61,7 +61,7 @@ export default function AnalyticsPage() {
   };
 
   const chartTrend = apiTrend?.length > 0 ? apiTrend.map((t: any) => ({ name: t.name, score: t.threats })) : trendData;
-  const chartCategories = apiThreats?.length > 0 ? apiThreats.map((t: any, i: number) => ({ name: t.name, value: t.value, color: ['#5C93BE', '#FFB8B8', '#F59E0B', '#F87171', '#10b981', '#a855f7'][i % 6] })) : categoryData;
+  const chartCategories = apiThreats?.length > 0 ? apiThreats.map((t: any, i: number) => ({ name: t.name, value: t.value, color: ['#5C93BE', '#FFB8B8', '#F59E0B', '#F87171', '#10b981', '#3D6C90'][i % 6] })) : categoryData;
   const totalEvents = chartCategories.reduce((acc: number, curr: any) => acc + curr.value, 0);
 
   return (
