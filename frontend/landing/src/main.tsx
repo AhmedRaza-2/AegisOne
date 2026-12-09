@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
 // Secondary routes load on demand so the landing page ships a much smaller first bundle.
 const RegisterPage = lazy(() => import('./pages/RegisterPage.tsx'));
@@ -39,6 +40,7 @@ try {
           <Route path="/docs" element={<DocsPage />} />
         </Routes>
         </Suspense>
+        <Analytics />
       </BrowserRouter>
     </StrictMode>,
   );
