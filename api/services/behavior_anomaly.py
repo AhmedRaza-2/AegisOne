@@ -137,6 +137,9 @@ async def org_anomalies(db, organization_id: str, history_days: int = 30) -> Dic
     creds = (await db.execute(select(CredentialEvent.user_id, CredentialEvent.blocked, CredentialEvent.user_action, CredentialEvent.created_at)
                               .where(CredentialEvent.organization_id == organization_id, CredentialEvent.created_at >= since))).all()
     for uid, blocked, action, ts in creds:
+        # CredentialEvent.user_id is a string column ("34") while scans and e-mails use the integer id; without this the
+        # same person was counted twice and the User lookup below failed on the mixed types (HTTP 500).
+        uid = int(uid) if uid is not None and str(uid).isdigit() else None
         if uid is None:
             continue
         f = days[uid][day_of(ts)]
