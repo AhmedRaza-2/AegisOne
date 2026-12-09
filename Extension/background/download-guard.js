@@ -6,9 +6,10 @@
  */
 
 import "../utils/secure-store.js";
-import { VERDICT } from "../utils/constants.js";
+import { VERDICT, EVENT_TYPES, getReachableApiBaseUrl } from "../utils/constants.js";
 import { isInternalURL } from "../utils/trusted-domains.js";
 import { scanDownload } from "./scanner.js";
+import { storeEvent } from "./event-store.js";
 
 const _pending = new Map();     // downloadId -> { url, filename, scanResult }
 const _bypassOnce = new Map();  // url -> expiresAt
@@ -108,6 +109,17 @@ async function _onDownloadCreated(item) {
       return;
     }
 
+    // Files a page builds itself (blob:/data: — WhatsApp Web, Gmail attachments, generated exports)
+    // exist only inside that page and vanish moments later, so they can never be cancelled and
+    // fetched again: hold them in place instead. Same when the server cannot be reached right now —
+    // a scan would only time out — so the user's download is never lost to an unreachable server.
+    if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("file")) {
+      return _holdInPlace(item, url, "page");
+    }
+    if (!(await getReachableApiBaseUrl())) {
+      return _holdInPlace(item, url, "offline");
+    }
+
     console.log(`[AegisOne:DownloadGuard] Intercepting: ${filename}`);
 
     // Hold the download and learn the name Chrome settled on (covers <a download="x.pdf">
@@ -131,7 +143,10 @@ async function _onDownloadCreated(item) {
   } catch (err) {
     console.error("[AegisOne:DownloadGuard] Error:", err);
     const fallbackUrl = item.finalUrl || item.url;
-    if (fallbackUrl) {
+    if (fallbackUrl && /^(blob:|data:|file)/.test(fallbackUrl)) {
+      // Never cancelled: just make sure it is not left paused.
+      chrome.downloads.resume(item.id, () => chrome.runtime.lastError);
+    } else if (fallbackUrl) {
       _markProcessed(fallbackUrl);
       _allowOnce(fallbackUrl);
       chrome.downloads.download({ url: fallbackUrl }, () => chrome.runtime.lastError);
@@ -143,6 +158,19 @@ export function handleDownloadDecision(downloadId, action) {
   const pending = _pending.get(downloadId);
   _pending.delete(downloadId);
 
+  if (pending?.held) {
+    // Download was paused in place (never cancelled): resume or remove it.
+    _markProcessed(pending.url);
+    if (action === "allow") {
+      chrome.downloads.resume(downloadId, () => chrome.runtime.lastError);
+      console.log(`[AegisOne:DownloadGuard] User allowed held download: ${pending.filename}`);
+    } else {
+      _discardHeld(downloadId);
+      console.log(`[AegisOne:DownloadGuard] User blocked held download: ${pending.filename}`);
+    }
+    return;
+  }
+
   if (action === "allow" && pending?.url) {
     _markProcessed(pending.url);
     _allowOnce(pending.url);
@@ -152,6 +180,72 @@ export function handleDownloadDecision(downloadId, action) {
     _markProcessed(pending.url);
     console.log(`[AegisOne:DownloadGuard] User blocked download: ${pending.filename}`);
   }
+}
+
+// ── Hold in place (no cancel / re-download) ───────────────────
+// Extensions that run code or carry macros when opened. Everything else (documents, images,
+// media, archives of those) goes straight through when no server scan is possible.
+const RISKY_EXT = new Set([
+  "exe", "msi", "msix", "scr", "com", "pif", "bat", "cmd", "ps1", "psm1", "vbs", "vbe", "js", "jse",
+  "wsf", "wsh", "hta", "jar", "lnk", "reg", "cpl", "dll", "iso", "img", "vhd", "vhdx", "apk", "dmg",
+  "pkg", "app", "sh", "docm", "dotm", "xlsm", "xltm", "xlam", "pptm", "potm", "ppam", "one",
+]);
+const LURE_WORDS = ["invoice", "payment", "receipt", "urgent", "statement", "salary", "refund", "password", "verify", "account"];
+
+function _localVerdict(name) {
+  const lower = (name || "").toLowerCase();
+  const parts = lower.split(".");
+  const ext = parts.length > 1 ? parts.pop() : "";
+  const signals = [];
+  let score = 0;
+  if (RISKY_EXT.has(ext)) { score += 55; signals.push(`File type .${ext} can run code when opened`); }
+  if (parts.length > 1 && /^(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt)$/.test(parts[parts.length - 1]) && RISKY_EXT.has(ext)) {
+    score += 30; signals.push("Double extension disguises the real file type");
+  }
+  if (score && LURE_WORDS.some(w => lower.includes(w))) { score += 10; signals.push("Lure word in the file name"); }
+  score = Math.min(score, 100);
+  return { score, signals, verdict: score >= 50 ? VERDICT.DANGER : score >= 20 ? VERDICT.WARNING : VERDICT.SAFE };
+}
+
+function _pageOf(url) {
+  try { return url.startsWith("blob:") ? new URL(url.slice(5)).origin : (url.startsWith("data:") ? "data" : new URL(url).origin); }
+  catch (_) { return ""; }
+}
+
+async function _holdInPlace(item, url, why) {
+  const name = (await _resolveOriginalName(item)) || _baseName(item.filename) || "download";
+  const local = _localVerdict(name);
+  if (local.verdict === VERDICT.SAFE) {
+    _markProcessed(url);
+    chrome.downloads.resume(item.id, () => chrome.runtime.lastError);   // undo the pause (no-op if none)
+    console.log(`[AegisOne:DownloadGuard] ${why === "offline" ? "Server unreachable" : "In-page file"}, low-risk type, allowed: ${name}`);
+    return;
+  }
+  try { chrome.downloads.pause(item.id, () => chrome.runtime.lastError); } catch (_) {}
+  const signals = [
+    ...local.signals,
+    why === "offline"
+      ? "The AegisOne server could not be reached, so the file was checked on this device only."
+      : `Created by the page itself (${_pageOf(url) || "unknown page"}), so only the name and type could be checked.`,
+  ];
+  const scanResult = { url, filename: name, risk_score: local.score, verdict: local.verdict, signals, file_type: name.split(".").pop() };
+  _pending.set(item.id, { url, filename: name, keepName: name, scanResult, held: true });
+  storeEvent({
+    type: EVENT_TYPES.DOWNLOAD_BLOCKED, url: _pageOf(url) || url.slice(0, 120), domain: _pageOf(url),
+    risk_score: local.score, verdict: local.verdict, threat_type: "malicious_download", action: "held",
+  }).catch?.(() => {});
+  await _promptUser(item.id, name, scanResult);
+}
+
+function _discardHeld(id) {
+  chrome.downloads.search({ id }, (items) => {
+    const it = items && items[0];
+    if (it && it.state === "complete") {
+      chrome.downloads.removeFile(id, () => { chrome.runtime.lastError; chrome.downloads.erase({ id }, () => chrome.runtime.lastError); });
+    } else {
+      chrome.downloads.cancel(id, () => { chrome.runtime.lastError; chrome.downloads.erase({ id }, () => chrome.runtime.lastError); });
+    }
+  });
 }
 
 function _cancelDownload(id) {
@@ -228,6 +322,8 @@ async function _promptUser(downloadId, filename, scanResult) {
       heuristic_risk: scanResult.heuristic_risk,
       vba_analysis: scanResult.vba_analysis,
     }).catch(() => {
+      // No AegisOne prompt on this tab. A held download stays paused: Chrome's download list
+      // shows it with Resume / Cancel, and the notification below says why.
       _pending.delete(downloadId);
     });
 
@@ -239,6 +335,7 @@ async function _promptUser(downloadId, filename, scanResult) {
     });
   } else {
     _markProcessed(scanResult.url);
+    if (_pending.get(downloadId)?.held) _discardHeld(downloadId);
     _pending.delete(downloadId);
     safeNotify({
       title: "🚨 AegisOne: Download Blocked",
