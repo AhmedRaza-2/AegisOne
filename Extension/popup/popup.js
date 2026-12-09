@@ -91,42 +91,75 @@ async function setupAuth() {
 async function loadServerUrlSetting() {
   const input = document.getElementById("inputServerUrl");
   const btnSave = document.getElementById("btnSaveServerUrl");
-  
-  const stored = await chrome.storage.local.get("server_url");
+  const msg = document.getElementById("serverUrlMsg");
+
+  const stored = await chrome.storage.local.get(["server_url", "server_pending_url"]);
   if (stored.server_url) {
     _currentServerUrl = stored.server_url;
     if (input) input.value = stored.server_url;
-  } else {
-    const health = await sendMsg({ type: "CHECK_HEALTH" }).catch(() => null);
-    if (health?.url) {
-      _currentServerUrl = health.url;
-      if (input) input.value = health.url;
-    }
   }
+  // The offline box can appear before the health check finishes: fill it in now.
+  const addrEl = document.getElementById("offlineServerAddr");
+  if (addrEl) addrEl.textContent = stored.server_url || "(no address set)";
+  const offPre = document.getElementById("offlineServerInput");
+  if (offPre && stored.server_pending_url) offPre.value = stored.server_pending_url;
 
-  btnSave?.addEventListener("click", async () => {
-    const rawVal = input.value.trim();
-    if (!rawVal) return;
-    const formatted = rawVal.replace(/\/$/, "");
-    await chrome.storage.local.set({ server_url: formatted });
-    await sendMsg({ type: "CHECK_HEALTH" }).catch(() => { });
-    await checkServer();
-    btnSave.textContent = "Saved!";
-    setTimeout(() => { btnSave.textContent = "Save"; }, 2000);
-  });
+  btnSave?.addEventListener("click", () => applyServerAddress(input, btnSave, msg));
+  input?.addEventListener("keydown", (e) => { if (e.key === "Enter") applyServerAddress(input, btnSave, msg); });
+
+  const offInput = document.getElementById("offlineServerInput");
+  const offBtn = document.getElementById("offlineServerConnect");
+  const offMsg = document.getElementById("offlineServerMsg");
+  offBtn?.addEventListener("click", () => applyServerAddress(offInput, offBtn, offMsg));
+  offInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") applyServerAddress(offInput, offBtn, offMsg); });
+}
+
+// The service worker checks that an AegisOne server of this organisation answers there before saving.
+async function applyServerAddress(input, btn, msgEl) {
+  const raw = (input?.value || "").trim();
+  if (!raw) return;
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Checking…";
+  const show = (text, ok) => {
+    if (!msgEl) return;
+    msgEl.style.display = "block";
+    msgEl.style.color = ok ? "#34d399" : "#fca5a5";
+    msgEl.textContent = text;
+  };
+  try {
+    const r = await sendMsg({ type: "SET_SERVER_URL", url: raw });
+    if (r?.ok) {
+      _currentServerUrl = r.url;
+      document.querySelectorAll("#inputServerUrl, #offlineServerInput").forEach(el => { el.value = r.url; });
+      show(`Connected to ${r.url}`, true);
+      await checkServer();
+    } else {
+      show(r?.error || "Could not connect.", false);
+    }
+  } catch (_) {
+    show("Could not connect.", false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 }
 
 function setupDashboardButton() {
   const btn = document.getElementById("btnOpenDashboard");
   if (btn) {
-    btn.addEventListener("click", () => {
-      let host = "127.0.0.1";
+    btn.addEventListener("click", async () => {
+      let dash = "http://127.0.0.1:3002";
       try {
-        host = new URL(_currentServerUrl).hostname;
+        const u = new URL(_currentServerUrl);
+        dash = u.protocol === "https:" ? `https://${u.hostname}` : `http://${u.hostname}:3002`;
+        // The server's own dashboard address, when it is on the same host we are talking to
+        const { server_dashboard_url } = await chrome.storage.local.get("server_dashboard_url");
+        if (server_dashboard_url && new URL(server_dashboard_url).hostname === u.hostname) dash = server_dashboard_url;
       } catch (e) {
         console.error("Invalid server url", e);
       }
-      chrome.tabs.create({ url: `http://${host}:3002/login` });
+      chrome.tabs.create({ url: `${dash.replace(/\/$/, "")}/login` });
     });
   }
 }
@@ -590,8 +623,19 @@ async function checkServer() {
   const inputUrl = document.getElementById("inputServerUrl");
   const isOnline = health?.online !== false;
 
-  if (health?.url && inputUrl && (!inputUrl.value || inputUrl.value.includes("10.120") || inputUrl.value.includes("192.168"))) {
-    inputUrl.value = health.url;
+  const st = await chrome.storage.local.get(["server_url", "server_pending_url"]);
+  const current = health?.url || st.server_url || _currentServerUrl;
+  _currentServerUrl = current;
+  if (inputUrl && document.activeElement !== inputUrl) inputUrl.value = current || "";
+  const addrEl = document.getElementById("offlineServerAddr");
+  if (addrEl) addrEl.textContent = current || "(no address set)";
+  const offInput = document.getElementById("offlineServerInput");
+  if (offInput && !offInput.value && st.server_pending_url) offInput.value = st.server_pending_url;
+  const pend = document.getElementById("serverPendingBanner");
+  if (pend) {
+    pend.style.display = isOnline && st.server_pending_url ? "block" : "none";
+    const pa = document.getElementById("serverPendingAddr");
+    if (pa) pa.textContent = st.server_pending_url || "";
   }
 
   if (dot) {

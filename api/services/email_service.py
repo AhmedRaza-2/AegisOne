@@ -27,6 +27,17 @@ def get_dynamic_dashboard_url(request: Optional[Request] = None, org_smtp: Optio
     if org_smtp and org_smtp.get("dashboard_url"):
         return str(org_smtp["dashboard_url"]).rstrip("/")
 
+    # 1b. Primary server address saved in Admin -> Settings -> Server address. Preferred over the
+    # request's Host: an admin working on the server itself reaches it as localhost, which is
+    # useless in a link sent to someone else.
+    try:
+        from api.services import server_address as _sa
+        saved = _sa.primary_dashboard_url()
+        if saved:
+            return saved
+    except Exception:
+        pass
+
     # 2. Inspect incoming request header
     if request:
         try:

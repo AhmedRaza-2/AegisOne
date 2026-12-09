@@ -374,9 +374,22 @@
   </div>
 
   <!-- Backend Offline Banner Alert -->
-  <div id="backendOfflineBanner" style="display:none; padding:8px 12px; background:rgba(239,68,68,0.18); border-bottom:1px solid rgba(239,68,68,0.35); color:#ef4444; font-size:10.5px; font-weight:800; align-items:center; justify-content:center; gap:6px; text-align:center;">
-    <span aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
-    <span>AegisOne Backend API Offline — Contact Admin</span>
+  <div id="backendOfflineBanner" style="display:none; flex-direction:column; gap:7px; padding:10px 12px; background:rgba(239,68,68,0.14); border-bottom:1px solid rgba(239,68,68,0.35); color:#fca5a5; font-size:10.5px;">
+    <div style="display:flex; align-items:center; gap:6px; color:#ef4444; font-weight:800;">
+      <span aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+      <span>Can't reach the AegisOne server</span>
+    </div>
+    <div style="color:#cbd5e1; line-height:1.45;">Tried <span id="offlineServerAddr" style="font-family:monospace; color:#fff;"></span>. If the server moved to another network, enter the new server IP your admin gave you:</div>
+    <div style="display:flex; gap:6px;">
+      <input type="text" id="offlineServerInput" aria-label="New server address" placeholder="e.g. 10.120.140.27" style="flex:1; background:#0F2038; border:1px solid rgba(239,68,68,0.4); color:#ffffff; padding:6px 8px; border-radius:6px; font-size:11px; font-family:monospace; outline:none;">
+      <button id="offlineServerConnect" style="background:linear-gradient(135deg, #5C93BE, #4A7FA7); border:none; color:#ffffff; font-weight:700; font-size:10.5px; padding:6px 12px; border-radius:6px; cursor:pointer;">Connect</button>
+    </div>
+    <div id="offlineServerMsg" style="display:none; font-size:10px; line-height:1.4;"></div>
+  </div>
+
+  <!-- Admin moved the server: new address known but not reachable from here yet -->
+  <div id="serverPendingBanner" style="display:none; padding:8px 12px; background:rgba(245,158,11,0.12); border-bottom:1px solid rgba(245,158,11,0.3); color:#fcd34d; font-size:10px; line-height:1.4;">
+    Your admin changed the server address to <span id="serverPendingAddr" style="font-family:monospace; color:#fff;"></span>. It isn't reachable from this network yet; the extension will switch as soon as it is.
   </div>
 
   <!-- Active Page Verdict Card -->
@@ -524,12 +537,13 @@
 
     <!-- Server Configuration Card -->
     <div style="margin-top:12px; padding:10px; background:rgba(15,23,42,0.7); border:1px solid var(--border); border-radius:10px;">
-      <div style="font-size:11px; font-weight:800; color:#ffffff; margin-bottom:4px;">Server API URL</div>
-      <div style="font-size:9.5px; color:var(--muted); margin-bottom:8px;">Connect extension to server IP (e.g. http://10.120.172.173:8000)</div>
+      <div style="font-size:11px; font-weight:800; color:#ffffff; margin-bottom:4px;">Server Address</div>
+      <div style="font-size:9.5px; color:var(--muted); margin-bottom:8px;">The AegisOne server's IP (e.g. 10.120.140.27). Set automatically when your admin changes it.</div>
       <div style="display:flex; gap:6px;">
-        <input type="text" id="inputServerUrl" style="flex:1; background:#0F2038; border:1px solid var(--border); color:#ffffff; padding:5px 8px; border-radius:6px; font-size:10px; outline:none;" placeholder="http://10.120.172.173:8000">
+        <input type="text" id="inputServerUrl" aria-label="Server address" style="flex:1; background:#0F2038; border:1px solid var(--border); color:#ffffff; padding:5px 8px; border-radius:6px; font-size:10px; outline:none;" placeholder="10.120.140.27">
         <button id="btnSaveServerUrl" style="background:linear-gradient(135deg, #5C93BE, #4A7FA7); border:none; color:#ffffff; font-weight:700; font-size:10px; padding:5px 12px; border-radius:6px; cursor:pointer;">Save</button>
       </div>
+      <div id="serverUrlMsg" style="display:none; font-size:9.5px; margin-top:6px; line-height:1.4;"></div>
     </div>
   </div>
 

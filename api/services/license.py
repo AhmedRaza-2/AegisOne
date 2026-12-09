@@ -35,7 +35,7 @@ GRACE = timedelta(days=int(os.environ.get("AEGIS_LICENSE_GRACE_DAYS", "7")))
 RECHECK_SECONDS = int(os.environ.get("AEGIS_LICENSE_RECHECK_HOURS", "6")) * 3600
 
 # What a request path needs even when the license is blocked (so the owner can still sign in and fix it)
-_ALWAYS_ALLOWED = ("/health", "/ready", "/license", "/auth", "/docs", "/openapi.json", "/setup")
+_ALWAYS_ALLOWED = ("/health", "/ready", "/discovery", "/license", "/auth", "/docs", "/openapi.json", "/setup")
 
 _state: Dict[str, Any] = {
     "configured": bool(ORG_ID and LICENSE_KEY),

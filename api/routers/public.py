@@ -111,7 +111,10 @@ async def download_extension(request: Request, email: str = None, user: User | N
         }
         _log.info("EXT   personalised extension bundle issued to %s", user.email)
 
-    config_data["api_base"] = str(request.base_url).rstrip('/')
+    # The address the admin set (Admin -> Settings -> Server Address); without one, the address this
+    # download came through.
+    from api.services import server_address as _sa
+    config_data["api_base"] = _sa.server_url() or str(request.base_url).rstrip('/')
 
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     extension_dir = os.path.join(project_root, "Extension")

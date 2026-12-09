@@ -13,7 +13,7 @@
  */
 
 import { setTokens, clearTokens, refreshNow, isAegisServerUrl, authFetch } from "../utils/auth.js";
-import { MSG, STORE_KEYS, VERDICT, THRESHOLD, EVENT_TYPES, DEBUG_MODE, getApiBaseUrl } from "../utils/constants.js";
+import { MSG, STORE_KEYS, VERDICT, THRESHOLD, EVENT_TYPES, DEBUG_MODE, getApiBaseUrl, setServerUrl } from "../utils/constants.js";
 import { isInternalURL, getRootDomain } from "../utils/trusted-domains.js";
 import { scanURL, scanPageText, scanImage, scanURLBatch, scanWhatsAppBatch, scanEmail, checkHealth, setBackendOnline, invalidateAuthCache, restoreAnalytics, submitReport } from "./scanner.js";
 import { getCachedResult, getTabCache, setTabCache, clearTabCache, clearAllCache } from "./cache.js";
@@ -253,6 +253,22 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
+      // ── Server address typed into the popup (extension pages only, never a web page) ──
+      if (msg.type === "SET_SERVER_URL") {
+        if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(`chrome-extension://${chrome.runtime.id}/`)) {
+          sendResponse({ ok: false, error: "not allowed" });
+          return;
+        }
+        const r = await setServerUrl(msg.url);
+        if (r.ok) {
+          invalidateAuthCache();
+          fetchOrgPolicy().catch(() => {});
+          flushNow().catch(() => {});
+        }
+        sendResponse(r);
+        return;
+      }
+
       if (!SHIELD_ENABLED && !["GET_SHIELD_STATE", "TOGGLE_SHIELD", "CHECK_HEALTH", "GET_EVENTS"].includes(msg.type)) {
         sendResponse({ ok: false, reason: "shield_disabled" });
         return;

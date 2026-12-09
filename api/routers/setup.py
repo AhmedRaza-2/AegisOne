@@ -574,6 +574,15 @@ async def execute_setup(body: SetupExecuteRequest, http_request: Request, backgr
         _log.error("SETUP could not save users: %s", e)
         raise HTTPException(status_code=500, detail="Database write failed")
     
+    # The address typed in the setup wizard becomes the server address (Admin -> Settings -> Server Address)
+    from api.services import server_address as _sa
+    if request.serverHost and request.serverHost.strip() not in ("", "localhost", "127.0.0.1", "0.0.0.0"):
+        try:
+            await _sa.save(db, request.serverHost)
+        except Exception as e:
+            await db.rollback()
+            _log.warning("SETUP server address not saved: %s", e)
+
     # 2. We schedule the email sending to happen in the background so the UI doesn't hang.
     run_id = uuid.uuid4().hex
     _email_dispatch_results[run_id] = {"done": False, "results": []}

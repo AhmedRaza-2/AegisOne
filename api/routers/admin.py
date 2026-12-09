@@ -1293,8 +1293,9 @@ async def get_users(
 
 
 def send_welcome_email(email: str, name: str, password: str, department: str, role: str, org_smtp: dict = None, request_host: str = None, request: Request = None):
-    if request:
-        portal_url = get_dynamic_dashboard_url(request, org_smtp)
+    from api.services import server_address as _sa
+    if request or _sa.primary_dashboard_url():
+        portal_url = get_dynamic_dashboard_url(request, org_smtp)   # prefers the admin-set server address
     else:
         server_host = request_host or os.getenv("SERVER_HOST")
         if server_host and server_host not in ["localhost", "127.0.0.1", "0.0.0.0"]:

@@ -59,6 +59,15 @@ async def run_additive_migrations(conn: AsyncConnection):
         except Exception as e:
             failures += 1
             logger.warning(f"[migrations] Could not add {table}.{column}: {e}")
+    # Widen columns that outgrew their first definition (idempotent; PostgreSQL only — SQLite
+    # does not enforce VARCHAR lengths). app_secrets.value now also holds the server-address list.
+    if conn.dialect.name == "postgresql":
+        try:
+            async with conn.begin_nested():
+                await conn.execute(text("ALTER TABLE app_secrets ALTER COLUMN value TYPE TEXT"))
+        except Exception as e:
+            failures += 1
+            logger.warning(f"[migrations] Could not widen app_secrets.value: {e}")
     if failures:
         logger.warning("Additive schema migrations completed with %d failure(s).", failures)
     else:

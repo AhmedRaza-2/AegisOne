@@ -103,6 +103,10 @@ async def lifespan(app: FastAPI):
     await ensure_setup_key()
     await ensure_pseudonym_key()
 
+    # Addresses the extensions and email links use (Admin -> Settings -> Server address)
+    from api.services import server_address as _server_address
+    await _server_address.load()
+
     import shutil
     # Copy a local logo when both the source and frontend public folders exist.
     # PROJECT_ROOT keeps this portable across developer machines and containers.
@@ -395,6 +399,9 @@ from api.routers import attribution as _attribution
 app.include_router(_attribution.router)
 from api.routers import executive as _executive
 app.include_router(_executive.router)
+from api.routers import server_address as _server_address_router
+app.include_router(_server_address_router.public_router)
+app.include_router(_server_address_router.admin_router)
 
 
 @app.get("/")       

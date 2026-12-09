@@ -54,7 +54,8 @@ export async function getAuthenticatedEmail() {
         toSet.organization_id = config.organization_id;
       }
       if (config.api_base) {
-        toSet.server_url = config.api_base;
+        const { server_url } = await chrome.storage.local.get("server_url");
+        if (!server_url) toSet.server_url = config.api_base;   // never undo an address found later
       }
       
       if (Object.keys(toSet).length > 0) {

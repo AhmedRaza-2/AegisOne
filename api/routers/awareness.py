@@ -61,7 +61,14 @@ def _csv_safe(v) -> str:
 
 def _public_api_base(request: Request) -> str:
     import os
-    return (os.environ.get("AEGIS_PUBLIC_API_URL") or str(request.base_url)).rstrip("/")
+    from api.services import server_address as _sa
+    return (os.environ.get("AEGIS_PUBLIC_API_URL") or _sa.primary_api_url() or str(request.base_url)).rstrip("/")
+
+
+def _training_base() -> str:
+    import os
+    from api.services import server_address as _sa
+    return (_sa.primary_dashboard_url() or os.environ.get("AEGIS_DASHBOARD_URL") or "").rstrip("/")
 
 
 def _org_domain_word(org: Optional[Organization]) -> str:
@@ -477,7 +484,7 @@ async def sim_click(token: str, request: Request, db: AsyncSession = Depends(get
         "<h2>What to do next time</h2><ul><li>Do not click. Report the message in AegisOne (<b>Report a threat</b>).</li>"
         "<li>If you are unsure whether a message is real, ask IT through a channel you already trust.</li></ul>"
         + (f"<p class='ok'><b>A {module['minutes']}-minute lesson has been added to your dashboard:</b> {html.escape(module['title'])}.</p>" if module else "")
-        + (f"<a class='btn' href='{html.escape(__import__('os').environ.get('AEGIS_DASHBOARD_URL', ''), quote=True)}/dashboard/employee/training'>Open my training</a>" if __import__('os').environ.get('AEGIS_DASHBOARD_URL') else "")
+        + (f"<a class='btn' href='{html.escape(_training_base(), quote=True)}/dashboard/employee/training'>Open my training</a>" if _training_base() else "")
         + "<p class='m'>Being fooled by a good phish is normal. Reporting quickly is what matters.</p>"
     )
     return HTMLResponse(_page("Phishing simulation", inner), headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})

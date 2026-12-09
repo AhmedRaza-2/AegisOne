@@ -20,6 +20,16 @@ docker compose -f docker-compose.prod.yml up -d
 
 If Caddy uses its internal CA, install its root certificate on employee devices (`caddy-data` volume, `caddy/pki/authorities/local/root.crt`).
 
+### Server address (when the server changes network)
+The server's address is set by hand in **Admin → Settings → Server Address**. It starts as the address typed in the setup wizard or `SERVER_HOST`. It is stored in `app_secrets` (`api/services/server_address.py`), and changing it needs no restart.
+
+Saving a new address:
+- changes email, alert and awareness links, which now point to `http://<ip>:3002`;
+- changes the address inside every extension package downloaded from then on (`config.json`);
+- moves every extension that can still reach the server. Extensions read `GET /discovery` about every 20 s, check that the new address answers, then switch. If it doesn't answer yet, the popup shows it as pending.
+
+An extension that can no longer reach its address (the server already moved) shows **Can't reach the AegisOne server** in its popup. It has a box for the new IP. The extension checks that an AegisOne server of the same organisation answers there before saving it. Nothing is guessed or scanned.
+
 ### License and organization binding (every request, not just setup)
 - The deployment verifies `ORG_ID` + `LICENSE_KEY` + `DEPLOYMENT_TOKEN` with the vendor registry at start and every 6 h (`api/services/license.py`). If the registry is unreachable the last good answer is trusted for 7 days.
 - Accounts of any other organization are refused (403) except `global_admin`.

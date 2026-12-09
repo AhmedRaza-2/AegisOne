@@ -898,7 +898,7 @@ class AppSecret(Base):
     __tablename__ = "app_secrets"
 
     key        = Column(String(64), primary_key=True)
-    value      = Column(String(255), nullable=False)
+    value      = Column(Text, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
 

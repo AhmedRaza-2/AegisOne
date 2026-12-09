@@ -5,13 +5,14 @@ import { Settings, Shield, User, Lock, LogOut, CheckCircle2, XCircle, Globe, Sli
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { getApiBaseUrl } from "@/lib/api";
+import ServerAddressPanel from "@/components/ServerAddressPanel";
 
 const fadeUp = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };
 const stagger = { show: { transition: { staggerChildren: 0.05 } } };
 
 export default function AdminSettingsPage() {
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<"profile" | "smtp" | "org" | "detection" | "account">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "smtp" | "server" | "org" | "detection" | "account">("profile");
 
   // Profile Form
   const [fullName, setFullName] = useState(user?.fullName || user?.full_name || "");
@@ -243,6 +244,7 @@ export default function AdminSettingsPage() {
           {[
             { id: "profile", label: "Profile & Password", icon: User },
             { id: "smtp", label: "Email / SMTP", icon: Mail },
+            { id: "server", label: "Server Address", icon: Globe },
             { id: "org", label: "Organization Info", icon: Building2 },
             { id: "detection", label: "Detection Policy", icon: Sliders },
             { id: "account", label: "Account Session", icon: LogOut },
@@ -399,6 +401,8 @@ export default function AdminSettingsPage() {
                 </button>
               </form>
             </div>
+          ) : activeTab === "server" ? (
+            <ServerAddressPanel notify={showToast} />
           ) : activeTab === "org" ? (
             <div className="space-y-5">
               <h3 className="text-sm font-semibold text-surface-900 dark:text-white pb-2 border-b border-surface-100 dark:border-white/[0.06] flex items-center gap-2">

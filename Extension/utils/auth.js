@@ -135,10 +135,14 @@ export async function isAegisServerUrl(url) {
   try {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return false;
-    const { server_url } = await chrome.storage.local.get("server_url");
-    if (server_url) {
-      const s = new URL(server_url);
-      if (u.hostname === s.hostname && (OWN_PORTS.has(u.port) || u.port === s.port)) return true;
+    // The current address and the one the admin has just moved it to
+    const st = await chrome.storage.local.get(["server_url", "server_pending_url"]);
+    for (const addr of [st.server_url, st.server_pending_url]) {
+      if (!addr) continue;
+      try {
+        const s = new URL(addr);
+        if (u.hostname === s.hostname && (OWN_PORTS.has(u.port) || u.port === s.port || (!u.port && s.protocol === "https:"))) return true;
+      } catch (_) { }
     }
     return false;
   } catch (_) { return false; }
