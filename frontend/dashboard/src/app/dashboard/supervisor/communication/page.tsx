@@ -4,8 +4,8 @@ import { getApiBaseUrl } from "@/lib/api";
 import { MessageSquare, Megaphone, Users, CheckCircle2, XCircle, Plus, X, Globe, Send } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChatView, ContactItem, ChatContact, ChatMessage, roleLabel, ts } from "@/components/chat/ChatComponents";
-import { publishKeyIfNeeded, encryptFor, decryptThread } from "@/lib/e2e-chat";
+import { ChatView, ContactItem, ChatContact, ChatMessage, roleLabel, ts, NOT_SET_UP, LOCKED_SEND } from "@/components/chat/ChatComponents";
+import { prepareChat, encryptFor, decryptThread, useChatKeyStatus } from "@/lib/e2e-chat";
 import { visibleInterval } from '@/lib/visible-interval';
 
 function Toast({ toast }: { toast: { message: string; type: "success" | "error" } | null }) {
@@ -43,7 +43,8 @@ export default function ManagerCommunicationPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  useEffect(() => { if (user) publishKeyIfNeeded(); }, [user]);
+  useEffect(() => { if (user) prepareChat(); }, [user]);
+  const keyStatus = useChatKeyStatus();   // re-read the open thread as soon as chat is unlocked
 
   useEffect(() => {
     if (!user) return;
@@ -104,26 +105,48 @@ export default function ManagerCommunicationPage() {
     load();
     pollRef.current = visibleInterval(load, 5000);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [activeContact, getHeaders]);
+  }, [activeContact, getHeaders, keyStatus]);
 
-  const handleSend = async (text: string) => {
-    if (!activeContact) return;
-    if (!activeContact.chat_public_key) {
-      showToast("Secure chat isn't ready for this person yet. They need to open the dashboard once.", "error");
-      return;
+  // Resolves false on failure so the input keeps the draft.
+  const handleSend = async (text: string): Promise<boolean> => {
+    if (!activeContact) return false;
+    // The list may predate this person's first sign-in (their key is created then): check again before refusing.
+    let theirKey = activeContact.chat_public_key;
+    if (!theirKey) {
+      const fresh = await fetch(`${getApiBaseUrl()}/communication/contacts`, { headers: getHeaders() })
+        .then(r => (r.ok ? r.json() : [])).catch(() => []);
+      theirKey = (Array.isArray(fresh) ? fresh : []).find((c: ChatContact) => c.id === activeContact.id)?.chat_public_key ?? null;
+      if (theirKey) setActiveContact({ ...activeContact, chat_public_key: theirKey });
     }
-    const res = await fetch(`${getApiBaseUrl()}/communication/send`, {
-      method: "POST", headers: getHeaders(),
-      body: JSON.stringify({ msg_type: "direct", receiver_id: activeContact.id, content: await encryptFor(activeContact.chat_public_key, text) })
-    });
-    if (res.ok) {
+    if (!theirKey) {
+      showToast(NOT_SET_UP, "error");
+      return false;
+    }
+    let content: string;
+    try {
+      content = await encryptFor(theirKey, text);
+    } catch {
+      showToast(LOCKED_SEND, "error");
+      return false;
+    }
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/communication/send`, {
+        method: "POST", headers: getHeaders(),
+        body: JSON.stringify({ msg_type: "direct", receiver_id: activeContact.id, content })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(typeof err.detail === "string" ? err.detail : "Message could not be sent.", "error");
+        return false;
+      }
       const data = await fetch(
         `${getApiBaseUrl()}/communication/conversation/${activeContact.id}`, { headers: getHeaders() }
-      ).then(r => r.json());
-      if (Array.isArray(data)) setThread(await decryptThread(activeContact.chat_public_key, data));
-    } else {
-      const err = await res.json();
-      showToast(err.detail || "Failed to send", "error");
+      ).then(r => r.json()).catch(() => null);
+      if (Array.isArray(data)) setThread(await decryptThread(theirKey, data));
+      return true;
+    } catch {
+      showToast("Network error: your message was not sent.", "error");
+      return false;
     }
   };
 

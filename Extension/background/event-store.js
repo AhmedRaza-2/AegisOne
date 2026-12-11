@@ -40,6 +40,8 @@ export async function storeEvent(event) {
       synced: false,
       ...event,
     };
+    // the server stores whole-number scores; a 60.6 here used to get the whole upload batch rejected
+    if (typeof entry.risk_score === "number") entry.risk_score = Math.round(entry.risk_score);
 
     const stored = await _getEvents();
     stored.unshift(entry); // newest first

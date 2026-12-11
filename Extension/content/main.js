@@ -72,7 +72,7 @@
         { createWidget, updateWidget, updateThreatCount },
         { initSearchBadges },
         { initLinkScanner, applyDangerBadges },
-        { initFormGuard, setCurrentRisk },
+        { initFormGuard, setCurrentRisk, emailOnlyInContactForms },
         { showWarningModal, showXAIModal, showDownloadModal, showRightClickResult, showTextScanResult },
         { getRootDomain, isTrusted },
         { initEmailGuard },
@@ -191,7 +191,7 @@
         _exposeTelemetryToDOM("aegis-scan-data", scanResult.result);
         setCurrentRisk(scanResult.result.score);
         updateWidget(scanResult.result);
-      } else {
+      } else if (!scanResult?.aborted) {   // aborted = the tab went on to another address; that scan reports instead
         const offlineData = scanResult?.result || { score: -1, verdict: "offline", threat_type: "backend_offline" };
         _currentScanData = offlineData;
         updateWidget(offlineData);
@@ -481,7 +481,8 @@
               score: mergedScore,
               verdict: mergedScore >= 80 ? "danger" : mergedScore >= 50 ? "warning" : mergedScore >= 20 ? "caution" : "safe",
               top_factors: [
-                ...(badUrls || []).slice(0, 2).map(u => ({ label: `In-page link flagged: ${u.url.slice(0, 40)}…` })),
+                // flagged links are badged on the page; they are a reason only when the page itself is risky
+                ...(mergedScore >= 50 ? (badUrls || []) : []).slice(0, 2).map(u => ({ label: `In-page link flagged: ${u.url.slice(0, 40)}…` })),
                 ...(textSignals || []).slice(0, 2).map(w => ({ label: `Phishing keyword: "${w}"` })),
                 ...(_currentScanData?.top_factors || []),
               ].slice(0, 4),
@@ -585,6 +586,7 @@
             js_obfuscated: false,
             has_password: document.querySelectorAll('input[type="password"]').length > 0,
             has_email: document.querySelectorAll('input[type="email"]').length > 0,
+            contact_form_only: emailOnlyInContactForms(),
             page_title: (document.title || "").slice(0, 200),   // read by the server's page model (AIML/url/page_summary.py)
             visible_text: bodyText,
             headings_text: h1Text,
@@ -799,7 +801,13 @@
     _sendCookieTelemetry().catch(() => {});
   }
 
+  // Chat and web-mail apps show OTHER people's messages: one scam message must not make the whole app "a phishing
+  // page" (it put the full-page block over WhatsApp Web). Their messages are judged one by one by the WhatsApp and
+  // e-mail guards instead.
+  const _MESSAGING_HOSTS = /(^|\.)(web\.whatsapp\.com|mail\.google\.com|outlook\.office\.com|outlook\.office365\.com|outlook\.live\.com|web\.telegram\.org|teams\.microsoft\.com|app\.slack\.com|messenger\.com|discord\.com)$/;
+
   function _scheduleDeepPageScan(updateWidget, updateThreatCount, applyDangerBadges, showWarningModal, delayMs = 1200) {
+    if (_MESSAGING_HOSTS.test(location.hostname)) return;
     clearTimeout(_deepScanTimer);
     _deepScanTimer = setTimeout(() => {
       if (_deepScanInFlight) return;
@@ -1153,11 +1161,21 @@
     });
   }
 
+  // ── AegisOne dashboard: tell the extension where its server is ──
+  // The dashboard publishes <meta name="aegisone-api">. If the server's address changed, opening the dashboard at
+  // its new address is enough: the service worker checks the server's signed identity before switching to it.
+  function _reportDashboardApi() {
+    const m = document.querySelector('meta[name="aegisone-api"]');
+    if (m?.content) safeSendMessage({ type: "AEGIS_DASHBOARD_SEEN", api: m.content });
+    return !!m;
+  }
+
   // ── Initialize ────────────────────────────────────────
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {
     init();
   }
+  if (!_reportDashboardApi()) setTimeout(_reportDashboardApi, 3000);   // the dashboard adds it after loading
 
 })();

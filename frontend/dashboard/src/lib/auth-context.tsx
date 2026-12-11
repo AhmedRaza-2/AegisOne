@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, ReactNode, useEffect } from
 import { useRouter } from "next/navigation";
 import { API_BASE } from "./api";
 import { installAuthFetch, storeTokens, clearTokens } from "./session";
+import { unlockChat, forgetLocalChatKey } from "@/lib/e2e-chat";
 
 // Attach the signed-in token to every API call (and refresh it when it expires).
 installAuthFetch();
@@ -204,8 +205,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         department: data.department || "General",
         organization_id: data.organization_id || "org_default"
       };
-      setUser(loggedUser);
       storeTokens(token, data.refresh_token);
+      // Open (or create) this user's end-to-end chat key while the password is at hand, so chat works
+      // straight away in this browser, whatever address the dashboard was opened on. Done BEFORE the user is
+      // set: setting it redirects to the dashboard, and a reload at that moment would cut the key setup short.
+      await Promise.race([unlockChat(pass, true), new Promise(r => setTimeout(r, 8000))]).catch(() => {});
+      setUser(loggedUser);
       localStorage.setItem("user", JSON.stringify(loggedUser));
       setCookie("aegis_user", JSON.stringify(loggedUser));
       // Notify the browser extension content script about the new login
@@ -222,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null);
     cacheRef.current.clear();
+    forgetLocalChatKey();   // the password restores it at the next sign-in
     clearTokens();
     eraseCookie("aegis_user");
     // Notify the browser extension to clear its cached user email

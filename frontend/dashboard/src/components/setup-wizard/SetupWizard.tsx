@@ -435,7 +435,8 @@ export default function App() {
   };
 
   const handleAddDepartment = () => {
-    const id = crypto.randomUUID();
+    // crypto.randomUUID exists only on HTTPS/localhost; this id is just a local list key.
+    const id = `dept-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     const newDept: Department = {
       id,
       name: 'New Department',

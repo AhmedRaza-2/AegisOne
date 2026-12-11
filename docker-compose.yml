@@ -20,7 +20,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # Backend API — FastAPI, connects to Postgres, loads AI models
@@ -36,6 +36,8 @@ services:
       - aegisone-hf-cache:/root/.cache/huggingface
     environment:
       HF_HUB_ETAG_TIMEOUT: "5"
+      # The server PC's network name (Windows sets COMPUTERNAME): extensions try it when the IP address changes
+      AEGIS_HOST_NAME: "${COMPUTERNAME:-}"
       AEGIS_PORT: "8000"
       AEGIS_WORKERS: "1"
       # PostgreSQL connection — backend auto-detects postgresql:// and enables connection pool
@@ -58,7 +60,7 @@ services:
     depends_on:
       db:
         condition: service_healthy # wait for Postgres to be ready before starting
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
 
 
@@ -80,7 +82,7 @@ services:
       AEGIS_DASHBOARD_URL: "http://${SERVER_HOST:-localhost}:3002"
     depends_on:
       - backend
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # Landing Page — AegisOne marketing & entry portal
@@ -96,7 +98,7 @@ services:
     container_name: aegisone-landing
     ports:
       - "3000:3000"
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # Database Backup — Automatic daily backups of PostgreSQL

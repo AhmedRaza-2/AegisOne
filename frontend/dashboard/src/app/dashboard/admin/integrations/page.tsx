@@ -4,6 +4,7 @@ import { Key, Webhook, Plus, Trash2, Copy, Check, Send, Loader2, AlertTriangle, 
 import { motion } from "framer-motion";
 import { getApiBaseUrl } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
+import { copyText } from "@/lib/clipboard";
 
 const fadeUp = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
 
@@ -24,7 +25,7 @@ function CopyBox({ value }: { value: string }) {
   return (
     <div className="flex items-center gap-2 rounded-lg bg-surface-100 dark:bg-white/[0.06] px-3 py-2">
       <code className="text-xs break-all flex-1 text-surface-800 dark:text-surface-100">{value}</code>
-      <button onClick={() => { navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }).catch(() => { }); }}
+      <button onClick={() => { copyText(value).then(ok => { if (ok) { setDone(true); setTimeout(() => setDone(false), 1500); } }); }}
         className="shrink-0 text-surface-500 hover:text-surface-800 dark:hover:text-white">{done ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}</button>
     </div>
   );

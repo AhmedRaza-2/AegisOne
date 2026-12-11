@@ -2,7 +2,7 @@
 
 ## 1. Customer deployment (on-prem, Docker Compose)
 
-`docker-compose.prod.yml` runs: PostgreSQL (not published), backend (loopback only), dashboard, **Caddy TLS proxy**, daily DB backup.
+`docker-compose.prod.yml` runs: PostgreSQL (not published), backend, dashboard, **Caddy TLS proxy**, daily DB backup. Every container uses `restart: always`, so they come back after a reboot or a Docker Desktop restart (`unless-stopped` left them down).
 
 ```
 SERVER_HOST=aegis.company.local   # DNS name -> Let's Encrypt; an IP/internal name -> Caddy's internal CA
@@ -17,8 +17,12 @@ docker compose -f docker-compose.prod.yml up -d
 |---|---|
 | `https://SERVER_HOST` | Dashboard (HTTP on :80 redirects here) |
 | `https://SERVER_HOST:8443` | API (dashboard and browser extension) |
+| `http://<ip or name>:3002` | Dashboard over plain HTTP (office LAN, no certificate needed) |
+| `http://<ip or name>:8000` | API over plain HTTP |
 
-If Caddy uses its internal CA, install its root certificate on employee devices (`caddy-data` volume, `caddy/pki/authorities/local/root.crt`).
+If Caddy uses its internal CA, install its root certificate on employee devices (`caddy-data` volume, `caddy/pki/authorities/local/root.crt`). Set `AEGIS_BIND_ADDR=127.0.0.1` to keep the two plain-HTTP ports off the network.
+
+Everything works on each of these addresses: `localhost`, `127.0.0.1`, the PC name, a LAN IP or a domain, over HTTP or HTTPS. Secure chat in particular does not depend on the browser's WebCrypto, which browsers switch off on plain HTTP at any address other than `localhost`.
 
 ### Server address (when the server changes network)
 The server's address is set by hand in **Admin → Settings → Server Address**. It starts as the address typed in the setup wizard or `SERVER_HOST`. It is stored in `app_secrets` (`api/services/server_address.py`), and changing it needs no restart.
@@ -28,7 +32,14 @@ Saving a new address:
 - changes the address inside every extension package downloaded from then on (`config.json`);
 - moves every extension that can still reach the server. Extensions read `GET /discovery` about every 20 s, check that the new address answers, then switch. If it doesn't answer yet, the popup shows it as pending.
 
-An extension that can no longer reach its address (the server already moved) shows **Can't reach the AegisOne server** in its popup. It has a box for the new IP. The extension checks that an AegisOne server of the same organisation answers there before saving it. Nothing is guessed or scanned.
+An extension that can no longer reach its address (the server already moved) first looks for it by itself, in the background, at most once a minute:
+- the addresses where the employee has opened the dashboard (each dashboard page names its API in `<meta name="aegisone-api">`; only an API on the page's own host is accepted);
+- `http://<server PC name>:8000` and `http://<server PC name>.local:8000` (the backend reports its PC name, `AEGIS_HOST_NAME`, which compose fills from `COMPUTERNAME`);
+- `localhost:8000` and `127.0.0.1:8000`, for the extension on the server PC itself.
+
+It moves only to a server that proves it is the same one. Each server has an identity key (ECDSA P-256 in `app_secrets`, made on first start). `GET /discovery?nonce=…` returns the public key and a signature over the nonce. The extension learns the key from its package (`config.json`) or from the first server it was set up with, and refuses an address whose signature does not match, even one that copies the key.
+
+If nothing is found (a PC name that does not resolve on that network, and no dashboard opened), the popup shows **Can't reach the AegisOne server** with a box for the new IP. The extension checks that an AegisOne server of the same organisation answers there before saving it.
 
 ### License and organization binding (every request, not just setup)
 - The deployment verifies `ORG_ID` + `LICENSE_KEY` + `DEPLOYMENT_TOKEN` with the vendor registry at start and every 6 h (`api/services/license.py`). If the registry is unreachable the last good answer is trusted for 7 days.
@@ -51,6 +62,7 @@ Tuning (environment): `AEGIS_GATE_MAX_AUC_DROP`, `AEGIS_GATE_MAX_FPR_RISE`, `AEG
 ## 3. Integrations
 - **API keys** (Dashboard -> Integrations): `X-API-Key` against `/api/v1/incidents`, `/events` (`?format=cef` for SIEMs, cursor `after_id`), `/threat-feed`, `/scan/url`. 120 requests/min per key; keys are stored hashed and shown once.
 - **Webhooks**: JSON POST, header `X-Aegis-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`. Reject deliveries older than 5 minutes. Events: `critical_scan`, `new_incident`, `incident_escalated`, `incident_verified`, `simulation_click`, `test`. Targets must be public addresses; a webhook failing 20 times in a row is disabled.
+- **Alert e-mails**: each blocked threat (`critical_scan`) appears in the dashboard bell and is sent to webhooks, but is **not** e-mailed (one mail per blocked site flooded admins' inboxes). E-mail is kept for what a person must act on: employee threat reports, escalations and SLA breaches. `AEGIS_EMAIL_EACH_CRITICAL_SCAN=1` restores one e-mail per blocked threat.
 
 ## 4. Security awareness
 Dashboard -> Awareness: pick a template and audience, then **Launch & email** (through the organization's SMTP) or **Launch & export links** (mail-merge CSV). Each employee gets a unique tracked link. A click records the event, shows what gave the message away, assigns a lesson and tells the employee. Reporting the message through AegisOne counts as "reported". Nothing typed is collected (the landing page has no form). Mail-scanner pre-fetches are ignored.

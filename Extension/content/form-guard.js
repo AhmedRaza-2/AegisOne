@@ -222,6 +222,25 @@ export function setCurrentRisk(score) {
  * Analyze current page for suspicious login forms.
  * Returns features for the risk engine.
  */
+/**
+ * True when every e-mail field on the page sits in a contact / enquiry form (the same form also has a free-text
+ * message box) and there is no password field. A phishing "enter your e-mail, then Next" step never has a message
+ * box; a portfolio or business contact form always does. Read by the server: such a page asks for nothing worth stealing.
+ */
+export function emailOnlyInContactForms() {
+  try {
+    if (queryAllDeep('input[type="password"]').length) return false;
+    const emails = queryAllDeep('input[type="email"], input[name*="email" i], input[autocomplete="email"]');
+    if (!emails.length) return false;
+    return emails.every(inp => {
+      const box = inp.closest("form") || inp.parentElement?.parentElement?.parentElement;
+      return !!box && !!box.querySelector("textarea");
+    });
+  } catch (_) {
+    return false;
+  }
+}
+
 function _analyzePageForms() {
   const passwordInputs = queryAllDeep('input[type="password"]');
   const emailInputs = queryAllDeep('input[type="email"], input[name*="email"], input[name*="user"], input[type="text"]');
@@ -274,6 +293,7 @@ function _analyzePageForms() {
     has_form: forms.length > 0,
     has_password,
     has_email,
+    contact_form_only: emailOnlyInContactForms(),
     has_submit,
     has_otp,
     form_actions

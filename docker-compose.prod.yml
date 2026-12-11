@@ -19,7 +19,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # Backend API — FastAPI + AI Engine (Pre-built Docker Hub Image)
@@ -33,6 +33,8 @@ services:
       - aegisone-hf-cache:/root/.cache/huggingface
     environment:
       HF_HUB_ETAG_TIMEOUT: "5"
+      # The server PC's network name (Windows sets COMPUTERNAME): extensions try it when the IP address changes
+      AEGIS_HOST_NAME: "${COMPUTERNAME:-}"
       AEGIS_PORT: "8000"
       AEGIS_WORKERS: "1"
       AEGIS_DATABASE_URL: "postgresql+asyncpg://aegis:${DB_PASSWORD:-aegisone_secret}@db:5432/aegisone"
@@ -56,7 +58,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # Dashboard — Admin & Employee Portal (Pre-built Docker Hub Image)
@@ -72,7 +74,7 @@ services:
       AEGIS_DASHBOARD_URL: "http://${SERVER_HOST:-localhost}:3002"
     depends_on:
       - backend
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # TLS reverse proxy — HTTPS for the dashboard (:443) and API (:8443),
@@ -97,7 +99,7 @@ services:
     depends_on:
       - dashboard
       - backend
-    restart: unless-stopped
+    restart: always   # also after Docker Desktop restarts or updates (unless-stopped would leave it down)
 
   # ──────────────────────────────────────────────────────────────────────────
   # Database Backup — Automatic daily backups of PostgreSQL

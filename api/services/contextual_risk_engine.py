@@ -104,10 +104,24 @@ class ContextualRiskEngine:
             form_penalty_scale = 0.2 if is_safe_url else 1.0
             sso_scale = 0.5 if is_safe_url else 1.0
 
-            has_pwd = dom_signals.get("password_inputs", 0) > 0 or dom_signals.get("has_password", False)
-            has_form = dom_signals.get("credential_forms", 0) > 0 or dom_signals.get("has_form", False) or dom_signals.get("login_form_found", False)
-            has_hidden_iframe = dom_signals.get("hidden_iframes", 0) > 0 or dom_signals.get("hidden_iframe", False)
-            has_external_action = dom_signals.get("external_form_actions", 0) > 0
+            def _n(key):
+                # The extension sends some of these as a count and some as a list (hidden_iframes is the list of their
+                # addresses). `list > 0` raised TypeError and every page with a hidden iframe got a 500 - which the
+                # extension shows as "API offline".
+                v = dom_signals.get(key, 0)
+                if isinstance(v, (list, tuple, set, dict)):
+                    return len(v)
+                try:
+                    return float(v or 0)
+                except (TypeError, ValueError):
+                    return 1 if v else 0
+
+            has_pwd = _n("password_inputs") > 0 or bool(dom_signals.get("has_password", False))
+            # Only a form that asks for a password is a "login box". `has_form` is true for ANY form - a search box,
+            # a newsletter or contact form - and made portfolios and google.com read "collecting your username and password".
+            has_form = _n("credential_forms") > 0 or bool(dom_signals.get("login_form_found", False))
+            has_hidden_iframe = _n("hidden_iframes") > 0 or bool(dom_signals.get("hidden_iframe", False))
+            has_external_action = _n("external_form_actions") > 0
             
             if has_pwd:
                 impact = int(20 * form_penalty_scale)

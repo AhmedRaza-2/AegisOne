@@ -73,7 +73,6 @@ Message:
 import io
 import zipfile
 import json
-import base64
 from fastapi.responses import StreamingResponse
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -85,11 +84,8 @@ from api.auth.jwt_handler import create_refresh_token
 
 _log = _logging.getLogger("aegisone.public")
 
-# Import the base64 bundled extension zip
-try:
-    from api.routers.extension_bundle import EXTENSION_ZIP_B64
-except ImportError:
-    EXTENSION_ZIP_B64 = None
+# Files in Extension/ that are for developers, not for the employee's browser: never put them in the package.
+_DEV_ONLY = {"tests", "__pycache__", "debug.html", "test_runner.html", "test_runner.js", "generate_icons.py", "config.json"}
 
 @router.get("/download/extension")
 async def download_extension(request: Request, email: str = None, user: User | None = Depends(get_optional_user)):
@@ -111,37 +107,41 @@ async def download_extension(request: Request, email: str = None, user: User | N
         }
         _log.info("EXT   personalised extension bundle issued to %s", user.email)
 
-    # The address the admin set (Admin -> Settings -> Server Address); without one, the address this
-    # download came through.
+    # The address this download came through: it is the one that demonstrably works from this employee's PC. The
+    # admin's saved address was used before, and when it was stale (laptop on a new network, panel not yet updated)
+    # every new install pointed at a dead address - it could not sign itself in and asked for the IP and a password.
+    # A download made on the server itself (localhost) carries the saved address, since localhost means nothing on
+    # another PC.
     from api.services import server_address as _sa
-    config_data["api_base"] = _sa.server_url() or str(request.base_url).rstrip('/')
+    host_hdr = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
+    scheme = (request.headers.get("x-forwarded-proto") or request.url.scheme or "http").split(",")[0].strip()
+    hostname = (request.url.hostname or "").lower()
+    local = hostname in ("localhost", "127.0.0.1", "::1", "0.0.0.0", "host.docker.internal") or hostname.startswith("127.")
+    came_through = f"{scheme}://{host_hdr}" if host_hdr else str(request.base_url).rstrip('/')
+    config_data["api_base"] = (_sa.server_url() or came_through) if local else came_through
+    # The server's identity key: lets the extension find this server again by itself if its address changes.
+    from api.services.secret_store import instance_public_jwk
+    if instance_public_jwk():
+        config_data["instance_key"] = instance_public_jwk()
 
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     extension_dir = os.path.join(project_root, "Extension")
 
     zip_buffer = io.BytesIO()
 
-    if os.path.exists(extension_dir) and os.path.isdir(extension_dir):
-        # Pack directly from filesystem (always up-to-date)
-        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
-            for root, dirs, files in os.walk(extension_dir):
-                for file in files:
-                    file_path = os.path.join(root, file)
-                    arcname = os.path.relpath(file_path, extension_dir)
-                    zip_file.write(file_path, arcname)
-            if config_data:
-                config_json_bytes = json.dumps(config_data, indent=2).encode("utf-8")
-                zip_file.writestr("config.json", config_json_bytes)
-    elif EXTENSION_ZIP_B64:
-        # Fallback to pre-bundled base64 ZIP
-        zip_bytes = base64.b64decode(EXTENSION_ZIP_B64)
-        zip_buffer = io.BytesIO(zip_bytes)
+    if not os.path.isdir(extension_dir):
+        raise HTTPException(status_code=500, detail="The extension files are missing from this server.")
+    # Packed from the files on disk, so the download is always the current extension.
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+        for root, dirs, files in os.walk(extension_dir):
+            dirs[:] = [d for d in dirs if d not in _DEV_ONLY]
+            for file in files:
+                if file in _DEV_ONLY or file.endswith(".md"):
+                    continue
+                file_path = os.path.join(root, file)
+                zip_file.write(file_path, os.path.relpath(file_path, extension_dir))
         if config_data:
-            with zipfile.ZipFile(zip_buffer, "a", zipfile.ZIP_DEFLATED) as zip_file:
-                config_json_bytes = json.dumps(config_data, indent=2).encode("utf-8")
-                zip_file.writestr("config.json", config_json_bytes)
-    else:
-        raise HTTPException(status_code=500, detail="Extension directory or bundle not found on this server.")
+            zip_file.writestr("config.json", json.dumps(config_data, indent=2).encode("utf-8"))
 
     zip_buffer.seek(0)
     return StreamingResponse(

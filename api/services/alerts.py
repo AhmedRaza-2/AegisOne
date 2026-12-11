@@ -14,6 +14,7 @@ are throttled so one noisy domain cannot flood an inbox.
 import asyncio
 import html
 import logging
+import os
 import time
 from typing import Iterable, List, Optional
 
@@ -144,7 +145,11 @@ async def _critical_scan_alert(org_id: str, user_id: Optional[int], url: str, do
         finally:
             await db.close()
     await raise_alert(
-        org_id, kind="critical_scan", severity="critical",
+        # Each blocked threat goes to the dashboard bell and to webhooks, not to e-mail: one mail per blocked site flooded
+        # admins' inboxes. E-mail stays for what a person must act on (employee reports, escalations, SLA breaches).
+        # AEGIS_EMAIL_EACH_CRITICAL_SCAN=1 restores one e-mail per blocked threat.
+        email=os.environ.get("AEGIS_EMAIL_EACH_CRITICAL_SCAN", "0") == "1",
+        org_id=org_id, kind="critical_scan", severity="critical",
         title=f"Critical threat blocked ({round(score)}% risk)",
         body=f"{who} met a dangerous {scan_type or 'item'}: {url[:200]}",
         link="/dashboard/admin",

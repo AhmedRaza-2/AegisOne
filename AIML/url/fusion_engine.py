@@ -42,6 +42,38 @@ _LISTED_OVERRIDE = float(os.environ.get("AEGIS_URL_LISTED_OVERRIDE", "0.925"))
 # platform, now listed in HOSTING_HOSTS. Page evidence (a confident login-page model) still blocks; see below.
 # AEGIS_URL_POPULAR_POLICY=legacy restores the old behaviour.
 _POPULAR_NN_CAP = float(os.environ.get("AEGIS_URL_POPULAR_NN_CAP", "0.59"))
+# The network was trained on long phishing deep links, so a bare homepage of an ordinary domain
+# (https://someone.dev/) with nothing else against it - no brand, no lure words, no IP / port / '@' trick,
+# no login form on the page - is scored on its shape alone, and personal / small-business sites came out at
+# 85-99%. Such a URL is held in the "Low Risk" band; the page check (login form, brand logo) still decides once
+# it loads, and the cap is never applied when the page was seen asking for a password.
+_HOMEPAGE_CAP = float(os.environ.get("AEGIS_URL_HOMEPAGE_CAP", "0.30"))
+_BARE_HOMEPAGE_URL_CAP = float(os.environ.get("AEGIS_URL_BARE_HOMEPAGE_URL_CAP", "0.59"))
+# A raw-IP address with nothing else against it (no lure word, no brand) is unusual but is also every dev server
+# and router page: it warns, it does not block on its own.
+_BARE_IP_CAP = float(os.environ.get("AEGIS_URL_BARE_IP_CAP", "0.59"))
+# One weak hint on its own - a single common lure word ("service", "support", "access" ...) or a cheap-but-common
+# domain ending (.tech, .online, .site ...) - is not enough to lift the clean-URL ceiling.
+_WEAK_ANOMALIES = ("suspicious_top_level_domain", "contains_1_phishing_keywords")
+
+
+def _is_bare_homepage(url: str) -> bool:
+    """https://host/ or https://host (no path, no query) on a named host, not an IP address."""
+    try:
+        from urllib.parse import urlparse
+        import ipaddress
+        p = urlparse(url if "://" in str(url) else "http://" + str(url))
+        host = (p.hostname or "").strip(".")
+        if not host or "." not in host:
+            return False
+        try:
+            ipaddress.ip_address(host)
+            return False
+        except ValueError:
+            pass
+        return p.path in ("", "/") and not p.query and not p.params
+    except Exception:
+        return False
 
 
 def _popular_policy() -> str:
@@ -65,6 +97,7 @@ def fuse_url_intelligence(
     lexical_tensor: torch.Tensor,
     page_confident: bool = False,
     page_evidence: bool = False,
+    page_clear: bool = False,
 ) -> dict:
     """page_evidence: the login-page model (P1) ran on this page (it asks for a password / e-mail / code) and is part of
     the score. page_confident: P1 scored it at or above its own BLOCK threshold (0.1% false alarms on held-out genuine
@@ -229,8 +262,26 @@ def fuse_url_intelligence(
         # Held below the warning band; page evidence (forms, credential fields) still decides through the contextual engine.
         fused_prob = min(fused_prob, _PLATFORM_CAP)
         method += " | user-content platform"
-    elif is_structurally_clean:
-        # A URL with ZERO brand impersonation and ZERO lexical anomalies cannot assert high phishing risk purely on raw neural output.
+    # On a hosting platform (github.io, vercel.app ...) only a SEEN page that asks for no password counts: student and
+    # developer portfolios live there, and phishing there shows itself by its login form or an imitated brand.
+    elif (not brand_matched and (page_clear or not _rep.get("hosting")) and _is_bare_homepage(url)
+          and all(a in _WEAK_ANOMALIES for a in anomalies) and len(anomalies) <= 1):
+        # The bare homepage of an ordinary domain with at most one weak hint. The URL cannot tell a phishing homepage
+        # from a portfolio (about a quarter of 2026 PhishTank URLs are bare homepages, measured), so:
+        if page_clear:
+            # the page was seen and asks for no password: the network's guess about the address alone does not flag it
+            fused_prob = min(fused_prob, _HOMEPAGE_CAP)
+            method += " | bare homepage, page asks for no password"
+        else:
+            # address only (a link in a chat or e-mail): it may warn, it does not block
+            fused_prob = min(fused_prob, _BARE_HOMEPAGE_URL_CAP)
+            method += " | bare homepage: address alone can warn, not block"
+    elif (not brand_matched and "raw_ip_address_domain" in anomalies
+          and all(a in ("raw_ip_address_domain", "non_standard_port") for a in anomalies)):
+        fused_prob = min(fused_prob, _BARE_IP_CAP)
+        method += " | raw IP address, no lure or brand"
+    elif is_structurally_clean or (not brand_matched and len(anomalies) == 1 and anomalies[0] in _WEAK_ANOMALIES):
+        # A URL with ZERO brand impersonation and at most one weak hint cannot assert high phishing risk purely on raw neural output.
         fused_prob = min(fused_prob, _CLEAN_CAP)
 
     calibration = calibrate_probability(fused_prob)

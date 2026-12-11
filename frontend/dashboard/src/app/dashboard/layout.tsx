@@ -14,7 +14,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { getRoleBadge } from "@/lib/mock-data";
 import { toast } from "@/components/ui/toast";
-import { publishKeyIfNeeded, isEncrypted } from "@/lib/e2e-chat";
+import { prepareChat, isEncrypted } from "@/lib/e2e-chat";
 import { visibleInterval } from '@/lib/visible-interval';
 
 interface NavItem {
@@ -336,7 +336,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // Poll for new inbox messages every 30 seconds
   useEffect(() => {
     if (!user) return;
-    publishKeyIfNeeded();   // makes this browser reachable for end-to-end encrypted chat
+    prepareChat();   // loads this user's end-to-end chat key in this browser, if it's already here
     let stopped = false;
     const fetchInbox = () => {
       const token = localStorage.getItem("aegis_access_token") || localStorage.getItem("aegis_token");

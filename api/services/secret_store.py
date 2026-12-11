@@ -19,6 +19,7 @@ logger = logging.getLogger("aegisone.secrets")
 JWT_KEY_NAME = "jwt_signing_key"
 SETUP_KEY_NAME = "setup_wizard_key"
 PSEUDONYM_KEY_NAME = "sender_pseudonym_key"
+INSTANCE_KEY_NAME = "instance_signing_key"
 
 # Per-deployment key used to pseudonymize WhatsApp sender identifiers (HMAC-SHA256).
 _pseudonym_key: bytes = b""
@@ -50,6 +51,56 @@ async def ensure_pseudonym_key() -> None:
         _pseudonym_key = row.value.encode("utf-8")
     finally:
         await db.close()
+
+
+# ── Server identity key ───────────────────────────────────────────────────────
+# An ECDSA P-256 key pair generated once per deployment. Extensions keep its public half (from the
+# downloaded package, or learned from the server they were set up with). When their server's address
+# changes, they can try other addresses and move only to one that signs their random challenge with
+# this key, so no web page or other machine can redirect them to an imposter server.
+_instance_key = None
+
+
+async def ensure_instance_key() -> None:
+    global _instance_key
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    db = await get_background_db()
+    try:
+        row = (await db.execute(select(AppSecret).where(AppSecret.key == INSTANCE_KEY_NAME))).scalar_one_or_none()
+        if row is None:
+            pem = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+                serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+            row = AppSecret(key=INSTANCE_KEY_NAME, value=pem)
+            db.add(row)
+            await db.commit()
+            logger.info("Server identity key: generated and stored in the database (first start)")
+        _instance_key = serialization.load_pem_private_key(row.value.encode(), password=None)
+    finally:
+        await db.close()
+
+
+def _b64url(b: bytes) -> str:
+    import base64
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def instance_public_jwk() -> dict | None:
+    if _instance_key is None:
+        return None
+    n = _instance_key.public_key().public_numbers()
+    return {"kty": "EC", "crv": "P-256", "x": _b64url(n.x.to_bytes(32, "big")), "y": _b64url(n.y.to_bytes(32, "big"))}
+
+
+def instance_proof(nonce: str) -> str | None:
+    """Signature over "aegisone-discovery|<nonce>" in the r||s form WebCrypto verifies (base64url)."""
+    if _instance_key is None:
+        return None
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    r, s = decode_dss_signature(_instance_key.sign(f"aegisone-discovery|{nonce}".encode(), ec.ECDSA(hashes.SHA256())))
+    return _b64url(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
 
 
 async def ensure_jwt_secret() -> None:

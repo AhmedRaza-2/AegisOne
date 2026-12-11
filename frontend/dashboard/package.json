@@ -10,6 +10,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
     "@tanstack/react-virtual": "^3.14.9",
     "clsx": "^2.1.0",
     "framer-motion": "^11.18.2",

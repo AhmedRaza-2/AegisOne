@@ -88,6 +88,51 @@ def _get_score_from_result(res: Dict[str, Any]) -> int:
     return 0
 
 
+def _host_of(url: str) -> str:
+    try:
+        from urllib.parse import urlparse
+        return (urlparse(url).hostname or "").lower()
+    except Exception:
+        return ""
+
+
+async def _explain_flagged(modalities: List[Dict[str, Any]]) -> List[str]:
+    """Plain, specific reasons for a flagged message: what each risky link really is and where it goes, and what in
+    the wording looked like a scam. Replaces the models' internal strings ("semantic patterns matching threat
+    vectors"), which told the employee nothing. Runs only for flagged messages."""
+    from api.services.plain_reasons import url_reasons
+    reasons: List[str] = []
+    for m in modalities:
+        if m.get("score", 0) < 51 and not m.get("is_threat"):
+            continue
+        res = m.get("model_result") or {}
+        if m["type"] == "url":
+            url = m.get("url") or ""
+            host = _host_of(url)
+            line = [f"Link {host or url[:60]} - {m['score']}% risk."]
+            # where a short / redirecting link really goes (bounded: a few seconds, never fails the scan)
+            try:
+                from api.services.redirect_tracer import trace_redirects
+                tr = await asyncio.wait_for(trace_redirects(url), timeout=2.5)
+                final = tr.get("final_url") or ""
+                if final and _host_of(final) and _host_of(final) != host:
+                    line.append(f"It actually opens {final[:120]}.")
+            except Exception:
+                pass
+            line.extend(url_reasons(url, res))
+            reasons.append(" ".join(line))
+        elif m["type"] == "text":
+            words = res.get("xai_words") or res.get("top_words") or []
+            msg = f"The wording reads like a scam message ({m['score']}% risk)"
+            quoted = ", ".join(f'"{w}"' for w in words[:4])
+            reasons.append(msg + (f": {quoted}." if words else "."))
+        elif m["type"] == "qr":
+            reasons.append(f"The picture contains a QR code that leads somewhere risky ({m['score']}% risk).")
+        elif m["type"] == "image_text":
+            reasons.append(f"Text written in the picture reads like a scam ({m['score']}% risk).")
+    return reasons
+
+
 async def analyze_whatsapp_message(
     text: str = "",
     sender: str = "",
@@ -162,7 +207,9 @@ async def analyze_whatsapp_message(
     scores = [_get_score_from_result(r) for r in results]
     max_score = max(scores, default=0)
 
-    is_phishing = is_phishing or max_score >= 76
+    # The colour follows the score the employee sees: red from 76%, amber 51-75%. A model's own "phishing" label at
+    # 60% (a Google Form link, "please fill this form") made a message red while it said 60%.
+    is_phishing = max_score >= 76
     verdict = "phishing" if is_phishing else ("suspicious" if max_score >= 51 else "safe")
     decision = "block" if is_phishing else ("warn" if max_score >= 51 else "allow")
     qr_threat = any(m["type"] == "qr" and m["is_threat"] for m in modalities)
@@ -173,9 +220,16 @@ async def analyze_whatsapp_message(
     sender_hash = hmac_pseudonymize_sender(sender)
     fingerprint = compute_canonical_fingerprint(chat_id, sender, clean_text)
 
-    # Collect model explanations and evidence fields directly from model_result objects
-    factors = []
-    for m in modalities:
+    # Plain, specific reasons when the message is flagged; a safe message carries none (the extension shows nothing).
+    if verdict != "safe":
+        try:
+            factors = await _explain_flagged(modalities)
+        except Exception as err:
+            logger.warning("WhatsApp explanation failed: %s", err)
+            factors = []
+    else:
+        factors = []
+    for m in (modalities if not factors and verdict != "safe" else []):
         mr = m.get("model_result", {})
         if mr.get("explanation"):
             factors.append(mr["explanation"])

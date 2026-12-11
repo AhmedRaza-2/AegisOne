@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { copyText } from '@/lib/clipboard';
 import { 
   Play, Pause, RotateCw, ArrowRight, Copy, Check, Info, Sparkles, 
   Tv, Building, Layers, Laptop, AlertTriangle, ShieldAlert, Shield, 
@@ -133,7 +134,7 @@ export default function ExplainerVideo({ onShowNotification }: ExplainerVideoPro
 0:16-0:18: Cyber security line graphs scaling upwards, with "Threats Shielded: 1,248" and "Data Leaks: 0 Bytes" in green lettering.
 0:18-0:20: Cinematic final shot showing a futuristic glowing steel shield with "AegisOne: Secure. Protect. Prevent." styled in premium deep-blue and silver lighting.`;
 
-    navigator.clipboard.writeText(promptText);
+    copyText(promptText);
     setCopied(true);
     onShowNotification("AI Video Generator Prompt copied! Paste into Sora, Runway, or Kling.");
     setTimeout(() => setCopied(false), 3000);

@@ -7,9 +7,6 @@ datasets/
 AIML/image_phishing_detection_model/dataset/
 
 *.zip
-!AIML/email/Dataset_10191.csv
-!AIML/email/final_phishing_dataset_email.csv
-!AIML/url/final_url_dataset.csv
 !AIML/email/best_phishing_model.pt
 !AIML/url/best.pt
 !AIML/url/best_v3.pt
@@ -34,9 +31,6 @@ checkpoints/
 
 AIML/url/*.csv
 AIML/email/*.csv
-!AIML/email/Dataset_10191.csv
-!AIML/email/final_phishing_dataset_email.csv
-!AIML/url/final_url_dataset.csv
 api/database/aegisone.db
 *.pt
 *.pth
@@ -317,3 +311,14 @@ AIML/message/kaggle/dataset_ru/
 AFII2026_Participant_Guidebook_AeroHack.pdf
 !frontend/dashboard/src/app/dashboard/employee/downloads/
 ~$*
+
+# ── Kept out of the public repository ──
+# Training and evaluation datasets stay on the machines that use them; they are never published.
+AIML/datasets_synthetic/*
+!AIML/datasets_synthetic/README.md
+*.jsonl
+# Pitch decks, demo-video tooling and other presentation material
+presentation/
+# Local scratch work and build output
+scratch/
+*.tsbuildinfo

@@ -1,4 +1,5 @@
 import React from 'react';
+import { copyText } from '@/lib/clipboard';
 import { Compass, Server, Download, BarChart3, ArrowRight, CheckCircle2, Copy, Play } from 'lucide-react';
 
 interface OnboardingFlowProps {
@@ -66,7 +67,7 @@ export default function OnboardingFlow({ onStartOnboarding, onSelectPhase }: Onb
   ];
 
   const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     setCopiedText(text);
     setTimeout(() => setCopiedText(null), 2000);
   };

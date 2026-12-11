@@ -12,8 +12,8 @@
  *  - No console.log in production (DEBUG_MODE guard)
  */
 
-import { setTokens, clearTokens, refreshNow, isAegisServerUrl, authFetch } from "../utils/auth.js";
-import { MSG, STORE_KEYS, VERDICT, THRESHOLD, EVENT_TYPES, DEBUG_MODE, getApiBaseUrl, setServerUrl } from "../utils/constants.js";
+import { setTokens, clearTokens, refreshNow, isAegisServerUrl, authFetch, getAccessToken } from "../utils/auth.js";
+import { MSG, STORE_KEYS, VERDICT, THRESHOLD, EVENT_TYPES, DEBUG_MODE, getApiBaseUrl, setServerUrl, noteDashboardApi } from "../utils/constants.js";
 import { isInternalURL, getRootDomain } from "../utils/trusted-domains.js";
 import { scanURL, scanPageText, scanImage, scanURLBatch, scanWhatsAppBatch, scanEmail, checkHealth, setBackendOnline, invalidateAuthCache, restoreAnalytics, submitReport } from "./scanner.js";
 import { getCachedResult, getTabCache, setTabCache, clearTabCache, clearAllCache } from "./cache.js";
@@ -33,11 +33,39 @@ let SHIELD_ENABLED = true;
 const _sessionAllowedUrls = new Set();
 
 // Per-tab AbortController registry — cancel stale requests on navigation
-const _tabControllers = new Map(); // tabId → AbortController
+const _tabControllers = new Map(); // tabId → { url, controller }
+
+// The scans of a page share one controller. A different page cancels them; the same page never does. The page's own
+// details usually arrive before the tab reports "complete", and that event used to cancel them as if they were stale,
+// so a page came up "scan could not be completed" with the server fine.
+function _signalFor(tabId, url) {
+  const cur = _tabControllers.get(tabId);
+  if (cur && cur.url === url) return cur.controller.signal;
+  if (cur) {
+    cur.controller.abort();
+    cancelKey(cur.url);
+  }
+  const controller = new AbortController();
+  _tabControllers.set(tabId, { url, controller });
+  return controller.signal;
+}
 
 // A package downloaded from the dashboard while signed in carries config.json with that user's
 // identity and a renewable credential. On first start the extension adopts it and signs itself in -
 // nothing to type. Re-downloading as a different user switches the extension to that user.
+// Signed in already, or sign in now with the stored credential (from the downloaded package or an earlier session).
+// Needed when the package was installed while its server address was unreachable: the one attempt at install time
+// failed and nothing tried again, so the employee was asked for a password the package already carried.
+let _autoSignInAt = 0;
+async function _autoSignIn(force = false) {
+  if (await getAccessToken()) return true;
+  if (!force && Date.now() - _autoSignInAt < 10_000) return false;   // at most one attempt every 10 s, unless the address just changed
+  _autoSignInAt = Date.now();
+  const ok = await refreshNow();
+  if (ok) invalidateAuthCache();
+  return ok;
+}
+
 async function initConfigData() {
   try {
     const res = await fetch(chrome.runtime.getURL("config.json"));
@@ -49,6 +77,8 @@ async function initConfigData() {
     const toSet = {};
     const newIdentity = !!config.email && config.email !== stored.user_email;
     if (config.api_base && (newIdentity || !stored.server_url)) toSet.server_url = config.api_base;
+    // The server's identity key: lets the extension find this server by itself if its address changes.
+    if (config.instance_key?.x) toSet.server_instance_key = config.instance_key;
     if (newIdentity) {
       toSet.user_email = config.email;
       toSet.user_id = config.user_id;
@@ -67,6 +97,18 @@ async function initConfigData() {
     // config.json not present or inaccessible
   }
 }
+
+// Whenever the server address changes (typed in the popup, the admin's new address, or found automatically after
+// a move): forget the old address's state, sign in there, and send what was queued while it was unreachable.
+chrome.storage.onChanged.addListener((changes, area) => {
+  const c = area === "local" && changes.server_url;
+  if (!c || !c.newValue || c.newValue === c.oldValue) return;
+  invalidateAuthCache();
+  setBackendOnline(true);
+  _autoSignIn(true).then(ok => { if (ok) invalidateAuthCache(); }).catch(() => {});
+  fetchOrgPolicy().catch(() => {});
+  flushNow().catch(() => {});
+});
 
 // ── Startup ───────────────────────────────────────────────
 chrome.storage.local.get(STORE_KEYS.SHIELD_ENABLED, (d) => {
@@ -129,15 +171,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (!SHIELD_ENABLED) return;
   if (isInternalURL(tab.url)) return;
 
-  // Cancel any previous in-flight scan for this tab
-  const prevController = _tabControllers.get(tabId);
-  if (prevController) {
-    prevController.abort();
-    cancelKey(tab.url);
-  }
-  const controller = new AbortController();
-  _tabControllers.set(tabId, controller);
-  const signal = controller.signal;
+  // Cancel any in-flight scan of the page this tab was on before
+  const signal = _signalFor(tabId, tab.url);
 
   if (_sessionAllowedUrls.has(tab.url)) {
     _updateBadge(tabId, 0);
@@ -158,6 +193,18 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   const result = await enqueue(tab.url, () => scanURL(tab.url, {}, { signal }));
 
   if (signal.aborted) return; // Tab navigated again — discard result
+
+  // The page's own details may have been judged while this address-only scan ran. That verdict is the better one
+  // (the server saw whether the page asks for a password at all), so this one must not paint over it: a portfolio on
+  // a .tech domain went amber on its address after the page itself had come back safe.
+  const judged = getTabCache(tabId);
+  if (judged?.url === tab.url && judged.has_dom_features && judged.score >= 0 && !result?.has_dom_features) {
+    _updateBadge(tabId, judged.score);
+    if (judged.policy_override !== "allow") {
+      chrome.tabs.sendMessage(tabId, { type: "TRIGGER_DEEP_PAGE_SCAN", urlScore: judged.score }).catch(() => { });
+    }
+    return;
+  }
 
   if (result) {
     setTabCache(tabId, { url: tab.url, ...result });
@@ -202,8 +249,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 // Clear tab cache and abort controller when tab closes
 chrome.tabs.onRemoved.addListener((tabId) => {
   clearTabCache(tabId);
-  const ctrl = _tabControllers.get(tabId);
-  if (ctrl) ctrl.abort();
+  _tabControllers.get(tabId)?.controller.abort();
   _tabControllers.delete(tabId);
 });
 
@@ -262,10 +308,28 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const r = await setServerUrl(msg.url);
         if (r.ok) {
           invalidateAuthCache();
+          setBackendOnline(true);   // just verified: the old address's "offline" must not hold back the next page
+          // The package's built-in sign-in could not be used while the server was unreachable; now it can, so the
+          // employee is signed in here without typing a password.
+          await _autoSignIn(true);
           fetchOrgPolicy().catch(() => {});
           flushNow().catch(() => {});
         }
         sendResponse(r);
+        return;
+      }
+
+      // An AegisOne dashboard page announced its API address (content script). If the saved address is dead and
+      // that address proves to be our own server (signed challenge), the extension moves there by itself.
+      if (msg.type === "AEGIS_DASHBOARD_SEEN") {
+        sendResponse({ ok: sender.tab?.url ? await noteDashboardApi(msg.api, sender.tab.url) : false });
+        return;
+      }
+
+      // Popup opened and shows no sign-in: try the stored credential first (package sign-in / earlier session).
+      if (msg.type === "TRY_AUTO_SIGNIN") {
+        if (sender.id !== chrome.runtime.id) { sendResponse({ ok: false }); return; }
+        sendResponse({ ok: await _autoSignIn() });
         return;
       }
 
@@ -343,10 +407,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             break;
           }
 
-          // Get the tab's current abort signal (may have been refreshed)
-          const signal = _tabControllers.get(tabId)?.signal;
+          // Cancelled if the tab moves to another page, not when this page finishes loading
+          const signal = tabId != null ? _signalFor(tabId, url) : null;
 
-          const result = await enqueue(url, () => scanURL(url, features, { signal }));
+          // own queue key: under the bare URL it was merged into the address-only scan already in flight for the same
+          // page, so the page's details were never sent to the server
+          const result = await enqueue(`dom:${url}`, () => scanURL(url, features, { signal }));
+          if (signal?.aborted) {   // the tab is on another page now: this result is about a page no longer shown
+            sendResponse({ ok: false, aborted: true });
+            break;
+          }
           if (tabId && result) {
             const current = getTabCache(tabId) || {};
             setTabCache(tabId, {
@@ -442,7 +512,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
         // ── Search Result Batch Scan ──────────────────────
         case MSG.SEARCH_SCAN: {
-          const results = await scanURLBatch(msg.urls || [], 5);
+          // with the page's address, links to the same site take the page's own verdict instead of being scored (and
+          // badged) one by one - portfolio nav links ("About", "Skills") all carried a Risk badge
+          const results = await scanURLBatch(msg.urls || [], 5, null, msg.pageUrl || sender.tab?.url || null);
           sendResponse({ ok: true, results });
           break;
         }
@@ -451,7 +523,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "DEEP_PAGE_SCAN": {
           const { pageUrl = sender.tab?.url, pageText, allLinks = [] } = msg;
           const tabId = sender.tab?.id;
-          const signal = _tabControllers.get(tabId)?.signal;
+          const signal = tabId != null && pageUrl ? _signalFor(tabId, pageUrl) : null;
 
           const [textRes, urlsRes] = await Promise.allSettled([
             pageText ? scanPageText(pageText, signal, pageUrl) : Promise.resolve(null),
@@ -466,7 +538,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const textProb = Math.round((textResult?.phishing_probability ?? 0) * 100);
           // Semantic text alone cannot force a hard block. Cap text-only risk at 45 (SUSPICIOUS) unless corroborated by bad URLs.
           const effectiveTextRisk = worstUrl >= 50 ? textProb : Math.min(textProb, 45);
-          const composite = Math.max(worstUrl, effectiveTextRisk);
+          // Risky LINKS are badged where they are; they do not make the page itself phishing. Using the worst link as
+          // the page score blocked google.com/search because one result pointed at a flagged site.
+          const composite = effectiveTextRisk;
           const deepReport = {
             composite_risk: composite,
             text_prob: textProb,
@@ -505,7 +579,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case MSG.FULL_PAGE_SCAN: {
           const { pageUrl, pageText, allLinks = [], allImageSrcs = [], attachLinks = [] } = msg;
           const tabId = sender.tab?.id;
-          const signal = _tabControllers.get(tabId)?.signal;
+          const signal = tabId != null && pageUrl ? _signalFor(tabId, pageUrl) : null;
 
           const [textRes, urlsRes] = await Promise.allSettled([
             pageText ? scanPageText(pageText, signal) : Promise.resolve(null),
@@ -515,10 +589,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const textResult = textRes.status === "fulfilled" ? textRes.value : null;
           const urlResults = urlsRes.status === "fulfilled" ? urlsRes.value : [];
 
-          const worstUrl = urlResults.reduce((max, u) => Math.max(max, u.phishing_probability || u.score / 100 || 0), 0);
+          // 0-100 like everything else here (it was a 0-1 probability compared against 50).
+          const worstUrl = urlResults.reduce((max, u) => Math.max(max, u.score ?? Math.round((u.phishing_probability || 0) * 100)), 0);
           const rawTextProb = Math.round((textResult?.phishing_probability ?? 0) * 100);
           const effectiveTextRisk = worstUrl >= 50 ? rawTextProb : Math.min(rawTextProb, 45);
-          const composite = Math.max(worstUrl, effectiveTextRisk);
+          // as in DEEP_PAGE_SCAN: links are reported, the page is judged on itself
+          const composite = effectiveTextRisk;
 
           const report = {
             composite_risk: composite,
@@ -555,6 +631,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               results: server.map(r => ({
                 fingerprint: r.fingerprint, verdict: r.verdict, risk_score: r.risk_score,
                 threat_category: r.threat_category, reason: (r.risk_factors || [])[0] || "",
+                reasons: (r.risk_factors || []).slice(0, 6),
               })),
             });
             break;
@@ -928,6 +1005,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case MSG.CHECK_HEALTH: {
           const health = await checkHealth();
           // checkHealth() already calls setBackendOnline() internally
+          if (health.online) _autoSignIn().catch(() => {});
           sendResponse(health);
           break;
         }
@@ -976,8 +1054,10 @@ function _mergeDeepScanData(tabData) {
   const baseScore = tabData.score ?? 0;
   const mergedScore = Math.max(baseScore, deepScore);
 
+  // A risky link is a reason only when the page itself is already risky; otherwise it is just badged on the page.
+  const pageRisky = Math.max(baseScore, deepScore) >= THRESHOLD.WARNING * 100;
   const deepFactors = [
-    ...(deep.bad_urls || []).slice(0, 2).map(u => ({
+    ...(pageRisky ? (deep.bad_urls || []) : []).slice(0, 2).map(u => ({
       key: "deep_link",
       score: u.score || deepScore,
       label: `Malicious link: ${u.url.slice(0, 40)}…`,

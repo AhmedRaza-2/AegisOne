@@ -17,7 +17,7 @@ import { isInternalURL, isDangerousFileURL, getRootDomain } from "../utils/trust
 import { getCachedResult, setCachedResult } from "./cache.js";
 import { computeRisk } from "./risk-engine.js";
 import { storeEvent } from "./event-store.js";
-import { authFetch, isAegisServerUrl } from "../utils/auth.js";
+import { authFetch, isAegisServerUrl, refreshNow } from "../utils/auth.js";
 
 let _policyCache = null;
 let _policyCacheAt = 0;
@@ -89,8 +89,19 @@ export function setBackendOnline(online) {
   if (DEBUG_MODE) console.log("[AegisOne:Scanner] Backend status:", online ? "online" : "offline");
 }
 
+// An "offline" verdict is only trusted for a short while; after that the next scan simply tries again. It used to
+// stick until the 5-minute heartbeat, so one failed request made every page show "API offline".
+const OFFLINE_HOLD_MS = 15_000;
+
 export function isBackendOnline() {
-  return _backendOnline;
+  return _backendOnline || (Date.now() - _backendCheckedAt > OFFLINE_HOLD_MS);
+}
+
+// A failed request is not proof the server is down (a slow scan, a dropped packet): ask /health before saying so.
+let _confirming = null;
+function _confirmReachable() {
+  if (!_confirming) _confirming = checkHealth().finally(() => { _confirming = null; });
+  return _confirming;
 }
 
 // ── API Helper ────────────────────────────────────────────
@@ -100,9 +111,9 @@ export function isBackendOnline() {
  * @param {boolean} isFormData
  * @param {AbortSignal} [signal] - optional per-request cancellation signal
  */
-async function callAPI(endpoint, body, isFormData = false, signal = null) {
+async function callAPI(endpoint, body, isFormData = false, signal = null, timeoutMs = API_TIMEOUT_MS) {
   try {
-    const timeoutSignal = AbortSignal.timeout(API_TIMEOUT_MS);
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
     const combinedSignal = signal
       ? AbortSignal.any([signal, timeoutSignal])
       : timeoutSignal;
@@ -131,18 +142,28 @@ async function callAPI(endpoint, body, isFormData = false, signal = null) {
       if (DEBUG_MODE) console.warn(`[AegisOne:Scanner] ${res.status} on ${endpoint} (sign in to the dashboard)`);
       return null;
     }
+    if (res.status === 429) {
+      // Only scans WITHOUT a sign-in are rate-limited (120/min per PC). If the package carried a sign-in, use it now:
+      // signed-in scans have no limit. Before, this 429 flipped the extension to "API offline".
+      setBackendOnline(true);
+      refreshNow().then(ok => { if (ok) invalidateAuthCache(); }).catch(() => {});
+      return null;
+    }
     if (!res.ok) {
-      setBackendOnline(false);
+      // The server answered, so it is online; only this request failed (e.g. one image it could not read).
+      // Marking it offline here is what made pages show "API offline" while the server was fine.
+      setBackendOnline(true);
+      if (DEBUG_MODE) console.warn(`[AegisOne:Scanner] ${res.status} on ${endpoint}`);
       return null;
     }
     const data = await res.json();
     setBackendOnline(true);
     return data;
   } catch (e) {
-    // AbortError from navigation = normal; timeout = likely offline
+    // AbortError from navigation = normal. A timeout or a network error: confirm with /health before going offline.
     if (e.name === "AbortError") return null;
-    if (e.name === "TimeoutError" || e.message?.includes("fetch")) {
-      setBackendOnline(false);
+    if (e.name === "TimeoutError" || e.name === "TypeError" || e.message?.includes("fetch")) {
+      _confirmReachable();
     }
     if (DEBUG_MODE) console.warn(`[AegisOne:Scanner] API call failed (${endpoint}):`, e.message);
     return null;
@@ -229,7 +250,9 @@ export async function scanURL(url, pageFeatures = {}, { bypassCache = false, sig
   // ── L3: URL AI Model ────────────────────────────────────
   // Reuse the URL model prediction from cache if it exists, to avoid redundant network calls
   let cached = await getCachedResult(url);
-  let urlModel = cached?.raw_url_model;
+  // An address-only result is not reused once the page's own details are here: the server judges the page with them
+  // (a page that asks for no password is not blocked on its address alone), and that second call never happened.
+  let urlModel = (!hasDOMFeatures || cached?.has_dom_features) ? cached?.raw_url_model : null;
   if (!urlModel) {
     const isLocal = (domain === "localhost" || domain === "127.0.0.1" || domain.endsWith(".local")) && !isTestFixture;
     if (isLocal) {
@@ -274,7 +297,11 @@ export async function scanURL(url, pageFeatures = {}, { bypassCache = false, sig
     scan_id: urlModel.scan_id || null,
     verdict: urlModel.decision === "BLOCK" ? VERDICT.DANGER : (urlModel.decision === "SUSPICIOUS" ? VERDICT.WARNING : VERDICT.SAFE),
     breakdown: urlModel.evidence_summary || {},
-    top_factors: (urlModel.top_reasons || []).map(r => ({ label: `⚠️ ${r.signal.replace(/_/g, " ")}` })),
+    // the server's plain sentences first (what the link is, what is wrong with it), then the engine's signal names
+    top_factors: [
+      ...(urlModel.plain_reasons || []).map(s => ({ label: s })),
+      ...(urlModel.top_reasons || []).map(r => ({ label: `⚠️ ${r.signal.replace(/_/g, " ")}` })),
+    ].slice(0, 5),
     threat_type: urlModel.evidence_summary?.semantic === "HIGH" ? "phishing" : "benign",
     raw_url_model: urlModel,
     has_dom_features: hasDOMFeatures,
@@ -339,7 +366,10 @@ export async function scanPageText(text, signal = null, pageUrl = null) {
  * so the caller can fall back to scanning in the browser.
  */
 export async function scanWhatsAppBatch(messages) {
-  const data = await callAPI("/scan/whatsapp/batch", { messages: (messages || []).slice(0, 20) });
+  // A batch is up to 15 messages, each through the text and link models (and link tracing when flagged): the 6 s
+  // single-scan timeout cut busy batches off, the browser fallback then gave no reasons and the server was marked
+  // offline. 25 s for a batch.
+  const data = await callAPI("/scan/whatsapp/batch", { messages: (messages || []).slice(0, 20) }, false, null, 25000);
   return data && Array.isArray(data.results) ? data.results : null;
 }
 

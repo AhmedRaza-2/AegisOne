@@ -1,4 +1,7 @@
+import json as _json
 import logging as _logging
+import time as _time
+from collections import defaultdict, deque
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -10,6 +13,7 @@ from api.database.db import get_db
 from api.database.models import User, Department, Message
 from api.database.schemas import MessageCreate, MessageOut
 from api.dependencies import get_current_user
+from api.auth.password import verify_password
 
 _log = _logging.getLogger("aegisone.chat")
 
@@ -87,7 +91,7 @@ async def get_contacts(
                 "role": u.role,
                 "department": u.department,
                 "department_id": u.department_id,
-                "chat_public_key": u.chat_public_key,
+                "chat_public_key": _chat_key(u),
                 "unread_count": unread_counts.get(u.id, 0),
                 "last_message_at": last_interaction[u.id].isoformat() if u.id in last_interaction else None
             })
@@ -104,12 +108,56 @@ async def get_contacts(
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 1b. END-TO-END ENCRYPTION KEYS
-# Each browser generates an ECDH P-256 key pair; the PRIVATE key never leaves that browser
-# (stored non-extractable). Only the public half is published here so colleagues can derive a
-# shared AES-GCM key. Direct-message bodies are ciphertext ("e2e1:...") the server cannot read.
+# Each user has ONE ECDH P-256 key pair, whichever browser or address (localhost, LAN IP, domain)
+# they use. The browser creates it at sign-in and uploads two things:
+#   - the public key, so colleagues can derive a shared AES-GCM key with it;
+#   - a backup of the private key, encrypted in the browser with a key derived from the user's
+#     password (PBKDF2). The server never receives the private key in readable form.
+# Signing in anywhere else decrypts the backup with the password, so every browser holds the same
+# key and the whole history stays readable. Direct-message bodies are ciphertext ("e2e1:...").
+# Keys published by older dashboards without a backup were per browser; they are ignored, so
+# nobody encrypts for a key that is about to be replaced.
 # ─────────────────────────────────────────────────────────────────────────────
+def _chat_key(u: User) -> Optional[str]:
+    """The public key others should encrypt for, or None if this user hasn't set up secure chat yet."""
+    return u.chat_public_key if u.chat_key_backup else None
+
+
+# Password guesses through the endpoints below: at most _PW_MAX_FAILS per user per window.
+_PW_WINDOW_S, _PW_MAX_FAILS = 600, 8
+_pw_fails: dict = defaultdict(deque)
+
+
+def _check_chat_password(user: User, password: str) -> bool:
+    fails = _pw_fails[user.id]
+    now = _time.monotonic()
+    while fails and now - fails[0] > _PW_WINDOW_S:
+        fails.popleft()
+    if len(fails) >= _PW_MAX_FAILS:
+        raise HTTPException(status_code=429, detail="Too many wrong passwords. Try again in a few minutes.")
+    ok = bool(password) and verify_password(password, user.password_hash)
+    if not ok:
+        fails.append(now)
+    return ok
+
+
 class ChatKeyIn(BaseModel):
     public_key: str
+    backup: str
+    password: str
+
+
+class ChatPasswordIn(BaseModel):
+    password: str
+
+
+def _valid_backup(raw: str) -> bool:
+    try:
+        b = _json.loads(raw)
+    except Exception:
+        return False
+    return (isinstance(b, dict) and b.get("v") == 1 and isinstance(b.get("it"), int) and b["it"] >= 100_000
+            and all(isinstance(b.get(k), str) and 0 < len(b[k]) <= 200 for k in ("s", "iv", "ct")))
 
 
 @router.put("/keys")
@@ -118,7 +166,6 @@ async def publish_chat_key(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    import json as _json
     try:
         jwk = _json.loads(body.public_key)
     except Exception:
@@ -127,17 +174,35 @@ async def publish_chat_key(
     if not (isinstance(jwk, dict) and jwk.get("kty") == "EC" and jwk.get("crv") == "P-256"
             and jwk.get("x") and jwk.get("y") and "d" not in jwk):
         raise HTTPException(status_code=400, detail="Expected a public EC P-256 JWK")
-    if len(body.public_key) > 1000:
+    if len(body.public_key) > 1000 or len(body.backup) > 1000:
         raise HTTPException(status_code=400, detail="Key too large")
+    if not _valid_backup(body.backup):
+        raise HTTPException(status_code=400, detail="Invalid key backup")
     user = (await db.execute(select(User).where(User.id == current_user.id))).scalars().first()
+    # The backup is only usable if it was made with the account's real password: check it, so a
+    # typo can never leave the user with a backup that their password does not open.
+    if not _check_chat_password(user, body.password):
+        raise HTTPException(status_code=403, detail="Incorrect password")
     user.chat_public_key = _json.dumps({k: jwk[k] for k in ("kty", "crv", "x", "y")}, separators=(",", ":"))
+    user.chat_key_backup = body.backup
     await db.commit()
     return {"status": "ok"}
 
 
 @router.get("/keys/me")
 async def my_chat_key(current_user: User = Depends(get_current_user)):
-    return {"public_key": current_user.chat_public_key}
+    return {
+        "user_id": current_user.id,
+        "public_key": _chat_key(current_user),
+        "backup": current_user.chat_key_backup,
+    }
+
+
+@router.post("/keys/verify-password")
+async def verify_chat_password(body: ChatPasswordIn, current_user: User = Depends(get_current_user)):
+    """Tells the browser whether a password that failed to open the key backup is the current one
+    (then the backup was made with an older password) or simply mistyped."""
+    return {"valid": _check_chat_password(current_user, body.password)}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -216,7 +281,7 @@ async def send_message(
         
         # End-to-end: when both parties have published keys, chat bodies must be ciphertext
         # (titled system notices, e.g. training assignments, are the only plaintext direct messages).
-        if (current_user.chat_public_key and receiver.chat_public_key and not msg.title
+        if (_chat_key(current_user) and _chat_key(receiver) and not msg.title
                 and not str(msg.content).startswith("e2e1:")):
             raise HTTPException(status_code=400, detail="Direct messages must be end-to-end encrypted")
 

@@ -34,15 +34,16 @@ export async function getAccessToken() {
   return s[ACCESS] || null;
 }
 
-let _refreshing = null;
+let _refreshing = null;   // { base, promise }: one renewal at a time PER SERVER ADDRESS
 
 async function _refresh() {
-  if (_refreshing) return _refreshing;
-  _refreshing = (async () => {
+  const base = await getApiBaseUrl();
+  // A renewal still waiting on the previous (dead) address must not stand in for one at the new address.
+  if (_refreshing && _refreshing.base === base) return _refreshing.promise;
+  const promise = (async () => {
     try {
       const s = await secure.get(REFRESH);
       if (!s[REFRESH]) return false;
-      const base = await getApiBaseUrl();
       const res = await fetch(`${base}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -59,10 +60,11 @@ async function _refresh() {
     } catch (_) {
       return false;
     } finally {
-      setTimeout(() => { _refreshing = null; }, 0);
+      setTimeout(() => { if (_refreshing?.promise === promise) _refreshing = null; }, 0);
     }
   })();
-  return _refreshing;
+  _refreshing = { base, promise };
+  return promise;
 }
 
 /** Exchange the stored refresh token for a fresh access token right now. */

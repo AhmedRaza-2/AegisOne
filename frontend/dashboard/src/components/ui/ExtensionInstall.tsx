@@ -4,6 +4,7 @@ import { Download, Puzzle, Check, Copy, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
+import { copyText } from "@/lib/clipboard";
 
 /**
  * One-click extension download for the signed-in user. The package is generated for THIS
@@ -40,7 +41,7 @@ export function ExtensionInstall() {
 
   const copyUrl = async () => {
     try {
-      await navigator.clipboard.writeText("chrome://extensions");
+      if (!(await copyText("chrome://extensions"))) throw new Error("copy failed");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

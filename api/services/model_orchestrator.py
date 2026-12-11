@@ -1253,8 +1253,19 @@ def _combine_url_page(p_url: float, p_page: float) -> float:
     return float(np.sqrt(max(p_url, 0.0) * max(p_page, 0.0)))
 
 
+def _lure_signal(anomalies) -> bool:
+    """A lure in the address itself (lure words, '@' / '//' tricks, raw IP). The domain ending alone is NOT one: the
+    contextual engine counts it separately as the TLD signal, and counting it twice turned '.tech' on its own into
+    'lure + TLD corroboration' = BLOCK for every personal .tech site."""
+    return any(a != "suspicious_top_level_domain" for a in (anomalies or []))
+
+
 def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[str] = None,
                       page_signals: dict | None = None) -> dict:
+    # The #fragment never leaves the browser (the server cannot see it, a phishing kit cannot use it), so it is
+    # not part of what is judged. It used to be: ahmed-raza.dev/#services matched the lure word "service".
+    if isinstance(url, str) and "#" in url:
+        url = url.split("#", 1)[0]
     if FAST_URL_MODE:
         fast = _heuristic_url_result(url)
         if fast is not None:
@@ -1303,7 +1314,7 @@ def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[st
             "xai_words": [],
             "explanation": cascade_res["explanation"],
             "brand_impersonation": brand_result.get("matched", False),
-            "credential_lure_detected": len(cascade_res.get("evidence", {}).get("lexical_anomalies", [])) > 0,
+            "credential_lure_detected": _lure_signal(cascade_res.get("evidence", {}).get("lexical_anomalies", [])),
             "suspicious_tld": "suspicious_top_level_domain" in cascade_res.get("evidence", {}).get("lexical_anomalies", []),
             "evidence": cascade_res["evidence"]
         }
@@ -1332,9 +1343,15 @@ def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[st
         p_page = _page_model_score(url, page_signals)
         if p_page is not None:
             p_fused = _combine_url_page(p_fused, p_page)
+        # The page was loaded and looked at, it has no password field, and (if it asks for an e-mail / code) the
+        # login-page model is below its own WARN point: a page that asks for nothing worth stealing.
+        # An e-mail field that only appears in a contact form (it has a message box) is not a credential step.
+        page_clear = (bool(page_signals) and not page_signals.get("has_password")
+                      and not page_signals.get("login_form_found")
+                      and (p_page is None or p_page < 0.35 or bool(page_signals.get("contact_form_only"))))
         fusion_result = fuse_url_intelligence(url, [1.0 - p_fused, p_fused], brand_result, lexical_tensor,
                                               page_confident=p_page is not None and p_page >= _page_block_point(),
-                                              page_evidence=p_page is not None)
+                                              page_evidence=p_page is not None, page_clear=page_clear)
         fusion_result["evidence"]["url_engine"] = f"{url_mode}:{v8.get('generation', 'v8')}"
         if p_page is not None:
             fusion_result["evidence"]["page_model"] = {"score": round(p_page, 4), "url_score": round(p_url_only, 4),
@@ -1344,7 +1361,7 @@ def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[st
             "phishing_probability": round(fusion_result["risk_score"] / 100.0, 4), "category": fusion_result["category"],
             "model": "url", "xai_words": [], "explanation": fusion_result["explanation"],
             "brand_impersonation": brand_result.get("matched", False),
-            "credential_lure_detected": len(fusion_result.get("evidence", {}).get("lexical_anomalies", [])) > 0,
+            "credential_lure_detected": _lure_signal(fusion_result.get("evidence", {}).get("lexical_anomalies", [])),
             "suspicious_tld": "suspicious_top_level_domain" in fusion_result.get("evidence", {}).get("lexical_anomalies", []),
             "evidence": fusion_result["evidence"],
         }
@@ -1394,7 +1411,7 @@ def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[st
 
     brand_matched = brand_result.get("matched", False)
     lexical_anoms = fusion_result.get("evidence", {}).get("lexical_anomalies", [])
-    has_lure_kw = any("phishing_keywords" in str(a) for a in lexical_anoms) or len(lexical_anoms) > 0
+    has_lure_kw = _lure_signal(lexical_anoms)
     has_susp_tld = "suspicious_top_level_domain" in lexical_anoms
 
     return {
@@ -1415,7 +1432,12 @@ def _predict_url_sync(url: str, include_xai: bool = False, form_actions: list[st
 def _predict_image_sync(img_bytes: bytes) -> dict:
     if "image" not in MODELS:
         return {"error": "Image model not loaded", "model": "image"}
-    img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+    try:
+        img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+    except Exception:
+        # Not a picture this model can read (an SVG logo, an HTML error page served as an image ...): nothing to
+        # score. It used to raise, the request returned 500 and the extension showed the server as offline.
+        return {"error": "unreadable image", "model": "image", "phishing_probability": 0.0, "prediction": "unknown"}
     tensor = IMAGE_TRANSFORM(img).unsqueeze(0).to(DEVICE)
     with torch.inference_mode():
         out = MODELS["image"]["model"](tensor)

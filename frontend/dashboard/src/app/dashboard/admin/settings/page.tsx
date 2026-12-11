@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { getApiBaseUrl } from "@/lib/api";
 import ServerAddressPanel from "@/components/ServerAddressPanel";
+import { rewrapChatKey } from "@/lib/e2e-chat";
 
 const fadeUp = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } };
 const stagger = { show: { transition: { staggerChildren: 0.05 } } };
@@ -155,6 +156,7 @@ export default function AdminSettingsPage() {
       if (res.ok) {
         const _d = await res.clone().json().catch(() => ({}));
         storeTokens(_d.access_token, _d.refresh_token);
+        await rewrapChatKey(currentPassword, newPassword);   // chat key backup now opens with the new password
         showToast("Password updated successfully", "success");
         setCurrentPassword("");
         setNewPassword("");

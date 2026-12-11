@@ -176,6 +176,46 @@ class SecurityEventPayload(BaseModel):
     user_id: int | None = None
     details: Dict[str, Any] | None = None
 
+    # Events are written by many extension versions. A single strict field used to reject the WHOLE batch with 422 -
+    # a risk score of 60.6 did - and the extension retried the same batch every 15-30 s forever, so none of that
+    # device's threats ever reached the dashboard. Loose input is normalised instead.
+    @field_validator("risk_score", mode="before")
+    @classmethod
+    def _score(cls, v):
+        try:
+            return None if v is None else int(round(float(v)))
+        except (TypeError, ValueError):
+            return 0
+
+    @field_validator("timestamp", mode="before")
+    @classmethod
+    def _ts(cls, v):
+        if v is None or isinstance(v, str):
+            return v
+        try:   # epoch milliseconds / seconds from older builds
+            n = float(v)
+            return datetime.utcfromtimestamp(n / 1000 if n > 1e11 else n).isoformat() + "Z"
+        except (TypeError, ValueError, OverflowError, OSError):
+            return str(v)
+
+    @field_validator("details", mode="before")
+    @classmethod
+    def _details(cls, v):
+        return v if v is None or isinstance(v, dict) else {"value": v}
+
+    @field_validator("user_id", mode="before")
+    @classmethod
+    def _uid(cls, v):
+        try:
+            return None if v in (None, "") else int(v)
+        except (TypeError, ValueError):
+            return None   # ignored anyway: events are attributed to the signed-in caller
+
+    @field_validator("domain", "url", "verdict", "threat_type", "org_id", "device_id", mode="before")
+    @classmethod
+    def _text(cls, v):
+        return v if v is None or isinstance(v, str) else str(v)
+
 
 class SecurityEventIngestRequest(BaseModel):
     events: List[SecurityEventPayload]

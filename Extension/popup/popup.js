@@ -44,8 +44,15 @@ async function setupAuth() {
   const status = document.getElementById("authStatus");
   if (!card || !status) return;
 
+  let triedAuto = false;
   const render = async () => {
-    const { auth_access_token } = await AegisSecure.get("auth_access_token");
+    let { auth_access_token } = await AegisSecure.get("auth_access_token");
+    if (!auth_access_token && !triedAuto) {
+      // the downloaded package carries a sign-in; use it before asking for a password
+      triedAuto = true;
+      const r = await chrome.runtime.sendMessage({ type: "TRY_AUTO_SIGNIN" }).catch(() => null);
+      if (r?.ok) ({ auth_access_token } = await AegisSecure.get("auth_access_token"));
+    }
     const { user_email } = await chrome.storage.local.get("user_email");
     const signedIn = !!auth_access_token;
     card.style.display = signedIn ? "none" : "block";
@@ -85,6 +92,7 @@ async function setupAuth() {
     await render();
   });
 
+  document.addEventListener("aegis-auth-changed", () => { triedAuto = false; render(); });
   await render();
 }
 
@@ -133,6 +141,7 @@ async function applyServerAddress(input, btn, msgEl) {
       _currentServerUrl = r.url;
       document.querySelectorAll("#inputServerUrl, #offlineServerInput").forEach(el => { el.value = r.url; });
       show(`Connected to ${r.url}`, true);
+      document.dispatchEvent(new Event("aegis-auth-changed"));   // the service worker signed in with the package's credential
       await checkServer();
     } else {
       show(r?.error || "Could not connect.", false);

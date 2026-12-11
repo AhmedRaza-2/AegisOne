@@ -219,11 +219,13 @@ async def api_full_page(request: ContextualScanRequest, current_user: User = Dep
         text_result = await predict_text(request.text[:3000])
         
     url_results = []
+    page_url_result = None
     if request.url:
         u_res = await predict_url(request.url)
         if isinstance(u_res, dict):
             url_results.append(u_res)
-            
+            page_url_result = u_res
+
     if request.urls:
         tasks = []
         for u in request.urls[:30]:
@@ -238,15 +240,13 @@ async def api_full_page(request: ContextualScanRequest, current_user: User = Dep
     
     text_risk = text_result.get("phishing_probability", 0) * 100
     
-    # Calculate url risk max
-    if not url_results:
-        url_risk = 0.0
-    else:
-        high_conf = [u.get("phishing_probability", 0) * 100 for u in url_results if u.get("phishing_probability", 0) >= 0.85]
-        url_risk = max(high_conf) if high_conf else 0.0
-        
+    # The page is judged by ITS OWN address. Links on the page are reported (and badged one by one in the browser) but
+    # do not make the page itself phishing: a search results page, a chat or a forum that links to a bad site is not a
+    # bad site. Taking the worst link as the page's URL risk blocked google.com/search for one flagged result.
+    url_risk = (page_url_result or {}).get("phishing_probability", 0) * 100 if page_url_result else 0.0
+
     evidence_envelope = {
-        "url": { "available": bool(url_results), "risk": url_risk },
+        "url": { "available": page_url_result is not None, "risk": url_risk },
         "text": { "available": bool(request.text), "risk": text_risk },
         "visual": { "available": False, "risk": 0.0 },
         "dom": { "available": True, "signals": request.dom_signals }
@@ -377,6 +377,12 @@ async def api_url(request: Request, url: str = Form(...), scan_type: str = Form(
     # explanation string) for the XAI engine to quote directly instead of generic text.
     contextual_result["url_model_evidence"] = result.get("evidence", {})
     contextual_result["url_model_explanation"] = result.get("explanation", "")
+    # plain sentences for the report (empty for a safe verdict: nothing to explain)
+    try:
+        from api.services.plain_reasons import url_reasons
+        contextual_result["plain_reasons"] = url_reasons(url, result) if decision != "SAFE" and decision != "ALLOW" else []
+    except Exception:
+        contextual_result["plain_reasons"] = []
     contextual_result["target_url"] = url
     contextual_result["target_domain"] = url.split("/")[2] if "//" in url else url[:255]
     contextual_result = _to_builtin(contextual_result)

@@ -25,6 +25,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   document.documentElement.classList.remove('dark');
                 }
               } catch (_) {}
+              // Where this dashboard's API is (same rule as getApiBaseUrl in lib/api.ts). The AegisOne extension
+              // reads it to find its server again after the server's address changes.
+              try {
+                var api = ${JSON.stringify((process.env.NEXT_PUBLIC_API_BASE || "").replace(/\/$/, ""))}
+                  || (location.protocol === 'https:' ? 'https://' + location.hostname + ':8443' : 'http://' + location.hostname + ':8000');
+                var m = document.createElement('meta');
+                m.name = 'aegisone-api';
+                m.content = api;
+                document.head.appendChild(m);
+              } catch (_) {}
             `,
           }}
         />

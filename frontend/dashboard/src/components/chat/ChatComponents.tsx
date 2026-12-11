@@ -1,10 +1,13 @@
 "use client";
-import { Send, Check, Search } from "lucide-react";
+import { Send, Check, Search, Lock, Loader2 } from "lucide-react";
 import { useRef, useEffect, useCallback, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { getApiBaseUrl } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
-import { publishKeyIfNeeded, encryptFor, decryptThread } from "@/lib/e2e-chat";
+import { prepareChat, encryptFor, decryptThread, useChatKeyStatus, unlockChat, startFreshChat, unlockWithPreviousPassword, knowsCurrentPassword } from "@/lib/e2e-chat";
+
+export const NOT_SET_UP = "This person hasn't set up secure chat yet. It happens automatically the next time they sign in.";
+export const LOCKED_SEND = "Unlock secure chat below (enter your password once), then send again.";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 export interface ChatContact {
@@ -165,25 +168,28 @@ export function useChat(userId: number | undefined, preferRole?: string) {
 
   useEffect(() => {
     if (!userId) return;
-    publishKeyIfNeeded();
+    prepareChat();
     loadContacts();
     const t = setInterval(() => { if (!document.hidden) loadContacts(); }, 8000);
     return () => clearInterval(t);
   }, [userId, loadContacts]);
 
+  const keyStatus = useChatKeyStatus();
   useEffect(() => {
     if (!active) return;
     loadThread();
     const t = setInterval(() => { if (!document.hidden) loadThread(); }, 4000);
     return () => clearInterval(t);
-  }, [active, loadThread]);
+  }, [active, loadThread, keyStatus]);
 
   // Resolves true when the message was accepted, so the input can keep the draft on failure.
   const send = useCallback(async (text: string): Promise<boolean> => {
     const id = activeId.current;
     if (id === null || !userId) return false;
+    // The list may predate this person's first sign-in (their key is created then): check again before refusing.
+    if (!activeKey.current) await loadContacts();
     if (!activeKey.current) {
-      toast("Secure chat isn't ready for this person yet. They need to open the dashboard once.", "error");
+      toast(NOT_SET_UP, "error");
       return false;
     }
     const temp: ChatMessage = {
@@ -191,10 +197,18 @@ export function useChat(userId: number | undefined, preferRole?: string) {
       content: text, created_at: new Date().toISOString(), priority: "Normal", is_read: false,
     };
     setThread(prev => [...prev, temp]);
+    let content: string;
+    try {
+      content = await encryptFor(activeKey.current, text);
+    } catch {
+      setThread(prev => prev.filter(m => m.id !== temp.id));
+      toast(LOCKED_SEND, "error");
+      return false;
+    }
     try {
       const res = await fetch(`${getApiBaseUrl()}/communication/send`, {
         method: "POST", headers: authHeaders(),
-        body: JSON.stringify({ msg_type: "direct", receiver_id: id, content: await encryptFor(activeKey.current, text) }),
+        body: JSON.stringify({ msg_type: "direct", receiver_id: id, content }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -209,7 +223,7 @@ export function useChat(userId: number | undefined, preferRole?: string) {
       toast("Network error: your message was not sent.", "error");
       return false;
     }
-  }, [userId, loadThread]);
+  }, [userId, loadThread, loadContacts]);
 
   return { contacts, active, setActive, thread, send, loaded };
 }
@@ -271,6 +285,7 @@ export function ChatView({ currentUserId, activeContact, thread, accentColor = "
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const keyStatus = useChatKeyStatus();
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -348,7 +363,8 @@ export function ChatView({ currentUserId, activeContact, thread, accentColor = "
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
+      {/* Input (or the unlock box while this browser doesn't hold the chat key) */}
+      {keyStatus !== "ready" ? <SecureChatUnlock /> : (
       <div className="px-4 py-3 border-t border-surface-200 dark:border-white/[0.06] flex items-end gap-2 shrink-0 bg-white dark:bg-[#0F2038]">
         <textarea
           value={text}
@@ -373,6 +389,92 @@ export function ChatView({ currentUserId, activeContact, thread, accentColor = "
           <Send className="w-4 h-4" />
         </motion.button>
       </div>
+      )}
     </div>
+  );
+}
+
+// ─── Unlock box: shown instead of the message input until this browser holds the chat key ───
+export function SecureChatUnlock() {
+  const status = useChatKeyStatus();
+  const [password, setPassword] = useState("");   // current password (first unlock here) or previous one (after a reset)
+  const [current, setCurrent] = useState("");     // after a reset, when this tab doesn't know the current password
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const old = status === "needs-old-password";
+  const needCurrent = old && !knowsCurrentPassword();
+
+  if (status === "ready") return null;
+  const box = "px-4 py-3 border-t border-surface-200 dark:border-white/[0.06] shrink-0 bg-white dark:bg-[#0F2038]";
+  if (status === "loading") {
+    return <div className={`${box} text-xs text-surface-500 flex items-center gap-2`}><Loader2 className="w-3.5 h-3.5 animate-spin" /> Preparing secure chat…</div>;
+  }
+  if (status === "offline") {
+    return (
+      <div className={`${box} text-xs text-surface-500 flex items-center gap-2`}>
+        Can&apos;t reach the server to open secure chat.
+        <button onClick={() => prepareChat()} className="text-brand-500 font-semibold hover:underline">Retry</button>
+      </div>
+    );
+  }
+
+  const explain = (r: string) =>
+    r === "wrong-password" ? (old ? "That isn't your previous password." : "Incorrect password.")
+    : r === "wrong-current" ? "Your current password is incorrect."
+    : r === "old-password" ? "Your password was reset, so your history is locked with the previous one. Enter it below."
+    : r === "too-many" ? "Too many attempts. Try again in a few minutes."
+    : "Couldn't reach the server. Try again.";
+
+  const run = async (action: () => Promise<string>) => {
+    setBusy(true);
+    setError("");
+    const r = await action();
+    setBusy(false);
+    if (r === "ready") { setPassword(""); setCurrent(""); return; }
+    if (r === "old-password") setPassword("");
+    setError(explain(r));
+  };
+  const unlock = () => run(() => (old ? unlockWithPreviousPassword(password, current || undefined) : unlockChat(password)));
+  const fresh = () => {
+    if (!window.confirm("Start fresh with a new chat key? Messages from before your password reset will stay unreadable.")) return;
+    run(() => startFreshChat(current || undefined));
+  };
+  const input = "flex-1 min-w-0 bg-surface-100 dark:bg-white/[0.06] border border-surface-200 dark:border-white/[0.08] rounded-xl px-3 py-2 text-sm text-surface-900 dark:text-white placeholder:text-surface-400 focus:outline-none focus:border-brand-500";
+
+  return (
+    <form className={`${box} space-y-2`} onSubmit={e => { e.preventDefault(); if (password && !(needCurrent && !current) && !busy) unlock(); }}>
+      <div className="flex items-start gap-2">
+        <Lock className="w-4 h-4 text-brand-500 mt-0.5 shrink-0" />
+        <div>
+          <p className="text-sm font-semibold text-surface-900 dark:text-white">
+            {old ? "Your chat history is locked with your previous password" : "Unlock secure chat in this browser"}
+          </p>
+          <p className="text-xs text-surface-500 leading-relaxed">
+            {old
+              ? "Your password was changed or reset. Enter the previous one to keep your messages — or choose Start fresh (older messages stay unreadable)."
+              : "Messages are end-to-end encrypted. Enter your account password once to open them here."}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={old ? "off" : "current-password"}
+          placeholder={old ? "Previous password" : "Your password"} aria-label={old ? "Previous password" : "Password"} className={input} />
+        {needCurrent && (
+          <input type="password" value={current} onChange={e => setCurrent(e.target.value)} autoComplete="current-password"
+            placeholder="Current password" aria-label="Current password" className={input} />
+        )}
+        <button type="submit" disabled={!password || (needCurrent && !current) || busy}
+          className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#4A7FA7] hover:bg-[#3D6C90] disabled:opacity-40 flex items-center gap-1.5">
+          {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Unlock
+        </button>
+        {old && (
+          <button type="button" onClick={fresh} disabled={(needCurrent && !current) || busy}
+            className="px-3 py-2 rounded-xl text-sm font-semibold border border-surface-300 dark:border-white/[0.12] text-surface-700 dark:text-surface-200 disabled:opacity-40">
+            Start fresh
+          </button>
+        )}
+      </div>
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+    </form>
   );
 }

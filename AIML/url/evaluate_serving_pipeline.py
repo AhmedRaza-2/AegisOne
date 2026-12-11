@@ -54,7 +54,7 @@ def main():
     print(f"config: prep={os.environ.get('AEGIS_URL_PREP', 'auto')} fast_url={mo.FAST_URL_MODE} "
           f"clean_cap={os.environ.get('AEGIS_URL_CLEAN_CAP', '0.6')}")
     print(f"ROC-AUC (recent PhishTank vs held-out benign): {auc:.3f}")
-    for th in (0.5, 0.35):
+    for th in (0.6, 0.5, 0.35):   # 0.6 = BLOCK, 0.35 = WARN
         print(f"threshold {th}: PhishTank-2026 recall {np.mean(pp >= th):.3f} | "
               f"benign FPR {np.mean(pb >= th):.3f} | famous-site false positives {int(np.sum(ppop >= th))}/{len(POPULAR)}")
 

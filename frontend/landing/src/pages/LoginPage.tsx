@@ -5,7 +5,7 @@ import AuthLoadingOverlay from '../components/AuthLoadingOverlay';
 import { ShieldCheck, Mail, Lock, Loader2, Eye, EyeOff, ArrowRight, ArrowLeft } from 'lucide-react';
 import { loginOrganization, sendPasswordResetEmail } from '../lib/org-service';
 
-/* ── Shared style tokens (mirroring design.md §1) ── */
+/* ── Shared style tokens (mirroring docs/DESIGN_SYSTEM.md §1) ── */
 const TOKEN = {
   bgCanvas:     '#F6FAFD',
   bgCard:       '#FFFFFF',

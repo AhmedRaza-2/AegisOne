@@ -33,3 +33,31 @@ Caveats (read before quoting numbers)
   top-sites crawl) should be collected for a final report.
 - PhishTank URLs may overlap the v7 training set; check `build_v7_dataset.py` sources before claiming a held-out result.
 - Text and email detection still use their own paths; only the URL path was re-measured here.
+
+## 2026-12-11: personal-site false positives (bare homepages)
+Reported: portfolio sites (`muhammadmuhid.tech`, `ahmed-raza.dev/#services`) were blocked at 100%, and a Google
+results page was blocked because one result linked to such a site. Causes found and fixed:
+- the `#fragment` was scored (`#services` matched the lure word "service"); it is now dropped before scoring;
+- one weak hint (a single common lure word, or a cheap TLD such as `.tech`) cancelled the clean-URL ceiling, so the
+  network's raw 85-99% went straight to BLOCK; one weak hint no longer does;
+- a bare homepage (`https://host/`, no brand, at most one weak hint): if the page was loaded and asks for no password
+  (a contact form with a message box counts as asking for nothing) it is held at 0.30; address only (a chat or e-mail
+  link) it may warn (<= 0.59) but not block. A raw-IP address with nothing else against it warns, not blocks;
+- any `<form>` (search box, contact form) counted as a "login box"; only a password form does now;
+- page verdicts took the worst LINK on the page as the page's own URL risk (server and extension); links are now badged
+  one by one and do not make the page itself phishing. Same-site links take the page's verdict.
+
+Measured with `python -m AIML.url.evaluate_serving_pipeline` (EVAL_N=300, address only, no page), production image:
+
+| | before | after |
+|---|---|---|
+| PhishTank-2026 flagged at WARN (0.35) | 0.883 | 0.883 |
+| PhishTank-2026 flagged at 0.5 | 0.853 | 0.853 |
+| PhishTank-2026 blocked (0.6) | 0.837 | 0.793 |
+| held-out benign blocked (0.6) | 0.023 | 0.020 |
+| famous sites flagged | 0/47 | 0/47 |
+
+About a quarter of recent PhishTank URLs are bare homepages, so the address alone cannot separate them from a genuine
+small site: those now warn instead of block when only the address is known, and the page check decides on visit.
+An earlier variant that capped every bare homepage below WARN dropped recall at 0.5 to 0.607 and was rejected.
+Still open: 26% of held-out benign URLs fall in the 0.5-0.6 warning band (address only).

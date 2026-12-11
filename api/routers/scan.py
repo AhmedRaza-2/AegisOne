@@ -3,6 +3,7 @@ AegisOne API — Scan Router
 Unified scanning endpoints for URLs, Text, Emails, Images, and Documents.
 Stores metadata in website_scans and handles high-performance async logging.
 """
+import asyncio
 import time
 import json
 import uuid
@@ -346,17 +347,20 @@ async def scan_whatsapp_batch(
 ):
     from api.services.whatsapp_analyzer import analyze_whatsapp_message
     results = []
-    
-    for item in payload.messages:
-        analysis = await analyze_whatsapp_message(
-            text=item.text or "",
-            sender=item.sender or "",
-            chat_id=item.chat_id or "",
-            chat_title=item.chat_title or "",
-            image_base64=item.image_base64 or "",
-            urls=(item.urls or [])[:10],
-        )
-        
+
+    # all messages of the batch at once (the models keep their own concurrency limit): one after another, a busy chat
+    # took longer than the extension waits, and those messages came back unscanned
+    analyses = await asyncio.gather(*[analyze_whatsapp_message(
+        text=item.text or "",
+        sender=item.sender or "",
+        chat_id=item.chat_id or "",
+        chat_title=item.chat_title or "",
+        image_base64=item.image_base64 or "",
+        urls=(item.urls or [])[:10],
+    ) for item in payload.messages])
+
+    for item, analysis in zip(payload.messages, analyses):
+
         # Privacy policy: If verdict is safe, transient raw text is NOT stored in DB
         preview_text = item.text if analysis["verdict"] != "safe" else f"WhatsApp Msg ({len(item.text or '')} chars)"
         log_payload = {

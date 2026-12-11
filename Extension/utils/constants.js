@@ -68,6 +68,80 @@ export async function probeServer(url, timeout = PROBE_TIMEOUT_MS) {
   return null;
 }
 
+// ── Finding the server again after its address changed ──
+// The server signs a random challenge with its identity key (GET /discovery?nonce=...). The extension knows the
+// public half (downloaded package, or learned from the server it was set up with), so it can try other addresses
+// and move only to its own server, never to an imposter that a web page or another machine points it at.
+const _b64url = (u) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const _unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+const _sameKey = (a, b) => !!a && !!b && a.kty === "EC" && a.crv === "P-256" && a.x === b.x && a.y === b.y;
+
+/** Server info if `url` is OUR server (proved with the identity key), else null. */
+export async function verifiedProbe(url, timeout = 2500) {
+  try {
+    const { server_instance_key: known } = await chrome.storage.local.get("server_instance_key");
+    if (!known?.x || !known?.y) return null;
+    const nonce = _b64url(crypto.getRandomValues(new Uint8Array(24)));
+    const res = await fetch(`${url}/discovery?nonce=${nonce}`, { signal: AbortSignal.timeout(timeout), cache: "no-store" });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (d?.service !== "aegisone" || typeof d.proof !== "string" || !_sameKey(d.instance_key, known)) return null;
+    const key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: known.x, y: known.y },
+      { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, _unb64url(d.proof),
+      new TextEncoder().encode(`aegisone-discovery|${nonce}`));
+    return ok ? d : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function _moveTo(url, info) {
+  await chrome.storage.local.set({ server_url: url, server_pending_url: null });
+  await _answered(url, info);
+  if (DEBUG_MODE) console.log("[AegisOne] Server found at", url);
+}
+
+let _detecting = null;
+/** The saved address stopped answering: look for our server at the addresses it could have moved to. */
+function _autoDetect(deadUrl) {
+  if (_detecting || !_mayTry("auto-detect")) return _detecting;
+  _detecting = (async () => {
+    const s = await chrome.storage.local.get(["server_instance_key", "server_seen_urls", "server_host_name"]);
+    if (!s.server_instance_key) return false;
+    const candidates = new Set([
+      ...(s.server_seen_urls || []),                       // AegisOne dashboards opened in this browser
+      ...(s.server_host_name ? [`http://${s.server_host_name}:8000`, `http://${s.server_host_name}.local:8000`] : []),
+      "http://localhost:8000", "http://127.0.0.1:8000",     // this PC is the server
+    ].map(cleanServerUrl).filter(u => u && u !== deadUrl));
+    const found = await Promise.all([...candidates].map(async u => [u, await verifiedProbe(u)]));
+    const hit = found.find(([, info]) => info);
+    if (hit) await _moveTo(hit[0], hit[1]);
+    return !!hit;
+  })().finally(() => { _detecting = null; });
+  return _detecting;
+}
+
+/** An AegisOne dashboard page told us its API address (content script). Remembered as a place to look; used
+ *  right away if the saved address is down. Only an address on the page's own host is accepted. */
+export async function noteDashboardApi(apiUrl, pageUrl) {
+  const url = cleanServerUrl(apiUrl);
+  let pageHost = null;
+  try { pageHost = new URL(pageUrl).hostname; } catch (_) { }
+  if (!url || !pageHost || new URL(url).hostname !== pageHost) return false;
+  const { server_seen_urls = [], server_url } = await chrome.storage.local.get(["server_seen_urls", "server_url"]);
+  if (!server_seen_urls.includes(url)) {
+    await chrome.storage.local.set({ server_seen_urls: [url, ...server_seen_urls].slice(0, 5) });
+  }
+  const current = cleanServerUrl(server_url);
+  if (url === current || !_mayTry(`seen:${url}`)) return false;
+  if (current && await probeServer(current)) return false;      // saved address still works: keep it
+  const info = await verifiedProbe(url, 4000);
+  if (!info) return false;
+  await _moveTo(url, info);
+  return true;
+}
+
 async function _myOrg() {
   const { organization_id, server_org_id } = await chrome.storage.local.get(["organization_id", "server_org_id"]);
   return organization_id && organization_id !== "org_default" ? organization_id : (server_org_id || null);
@@ -84,6 +158,10 @@ async function _answered(url, info) {
   const toSet = {};
   if (info?.org_id) toSet.server_org_id = info.org_id;
   if (info?.dashboard_url) toSet.server_dashboard_url = info.dashboard_url;
+  // The server this extension was set up with (by hand, from the package or the admin's address): its identity
+  // key and PC name are what let the extension find it again after an address change.
+  if (info?.instance_key?.x) toSet.server_instance_key = info.instance_key;
+  if (info?.host_name) toSet.server_host_name = info.host_name;
   const admin = cleanServerUrl(info?.server_url);
   if (admin && admin !== url) {
     const there = _mayTry(admin) ? await probeServer(admin) : null;
@@ -115,6 +193,7 @@ async function _check(url) {
       return true;
     }
   }
+  _autoDetect(url);   // in the background: callers are not held up; the next call uses the address it finds
   return false;
 }
 
