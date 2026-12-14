@@ -119,10 +119,16 @@ export async function authFetch(url, opts = {}) {
     return { ...opts, headers };
   };
 
-  let res = await fetch(url, await withToken());
+  const sent = await withToken();
+  let res = await fetch(url, sent);
   if (res.status === 401 && hasRefresh) {
     if (await _refresh()) res = await fetch(url, await withToken());
     else if (!(await getAccessToken())) res = await fetch(url, await withToken());   // revoked -> anonymous
+  } else if (res.status === 401 && sent.headers.has("Authorization")) {
+    // The server refused our session and there is no refresh token to renew it (for example the password was reset
+    // by an admin). Keeping the dead token would show "signed in" for ever while every call fails: drop it, so the
+    // popup asks the employee to sign in again.
+    await clearTokens();
   }
   return res;
 }

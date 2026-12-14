@@ -6,7 +6,6 @@ Fuses neural network outputs, brand impersonation checks, and lexical features.
 
 import logging
 import os
-import pickle
 from typing import Dict, List, Any
 import torch
 import numpy as np
@@ -16,9 +15,7 @@ from AIML.url.lexical_engine import extract_expanded_features
 from AIML.url.calibration import calibrate_probability
 from AIML.url.reputation import reputation
 
-# Load the trained meta-classifier if available
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-META_CLASSIFIER_PATH = os.path.join(BASE_DIR, "meta_classifier.pkl")
 
 # Ceiling on the neural score for a URL with no brand/lexical red flags on a domain we have no
 # reputation for. 0.15 hid most neural detections (recall ~23% on recent PhishTank URLs); 0.6 keeps
@@ -79,16 +76,6 @@ def _is_bare_homepage(url: str) -> bool:
 def _popular_policy() -> str:
     return os.environ.get("AEGIS_URL_POPULAR_POLICY", "page_aware").lower()
 
-META_CLASSIFIER = None
-if os.path.exists(META_CLASSIFIER_PATH):
-    try:
-        with open(META_CLASSIFIER_PATH, "rb") as f:
-            META_CLASSIFIER = pickle.load(f)
-        # logging, not print(): a Windows console/redirect without UTF-8 made the emoji raise
-        # UnicodeEncodeError, which broke importing this module on the first URL scan.
-        logging.getLogger("aegisone.url").info("URL meta-classifier loaded from pkl checkpoint.")
-    except Exception as e:
-        logging.getLogger("aegisone.url").warning("Failed to load meta-classifier pkl: %s", e)
 
 def fuse_url_intelligence(
     url: str,
@@ -109,8 +96,6 @@ def fuse_url_intelligence(
       Level 2: Structural / Brand reputation checks.
       Level 3: Calibrated Meta-Classifier (Random Forest + Sigmoid Platt).
     """
-    global META_CLASSIFIER
-    
     # Extract brand results
     brand_matched = brand_result.get("matched", False)
     brand_score = brand_result.get("score", 0.0)

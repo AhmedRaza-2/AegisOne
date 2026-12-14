@@ -4,8 +4,8 @@ The website registers organizations through Supabase. Running the local FastAPI
 server supplies the customer dashboard API; it does not configure the website's
 registration service.
 
-Set the following public connection values in `F:\AegisOne\.env` (the repository
-root). Use the URL and publishable/anon key from the same Supabase project:
+Set the following public connection values in `.env` in the repository
+root. Use the URL and publishable/anon key from the same Supabase project:
 
 ```dotenv
 VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co

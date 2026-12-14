@@ -11,9 +11,9 @@ keeps the results. A dashboard lets admins and supervisors act on them, and give
 | `api/` | Backend: FastAPI, async SQLAlchemy on PostgreSQL, the model orchestrator, alerts, integrations and tests |
 | `frontend/dashboard/` | Organisation dashboard (Next.js 15): admin, supervisor and employee views, secure chat |
 | `frontend/landing/` | Vendor website and licence portal (React + Vite) |
-| `frontend/shared-assistant/` | The help assistant widget used by both frontends |
+| `frontend/shared-assistant/` | The help assistant widget used by the website |
 | `Extension/` | Chrome extension (Manifest V3) |
-| `AIML/` | Model training and evaluation code (URL, page, message, e-mail and image models) |
+| `AIML/` | The models the server loads, with their training and evaluation code |
 | `supabase/` | Vendor-side edge function for the assistant |
 | `deploy/` | Caddy configuration for HTTPS |
 | `scripts/` | Model download, image build and push, evaluation helpers |
@@ -51,13 +51,11 @@ docker compose up -d --build
 - **Detection.** Each input goes to the models made for it:
   - URL model v10;
   - page model P1 (the page's own structure, such as forms and where they post);
-  - message model M1, plus M1-RU for Roman Urdu and Urdu;
-  - e-mail model;
+  - message model M1 for e-mail, SMS and chat, plus M1-RU for Roman Urdu and Urdu;
   - image model (EfficientNet-B3 with OCR).
 
   A contextual risk engine combines them with brand, reputation and organisation-policy signals into one decision with
-  plain-language reasons. See [docs/MODEL_CARDS.md](docs/MODEL_CARDS.md) and
-  [docs/DECISION_PIPELINE.md](docs/DECISION_PIPELINE.md).
+  plain-language reasons. See [docs/DECISION_PIPELINE.md](docs/DECISION_PIPELINE.md).
 - **Extension.** It scans pages, links, WhatsApp Web messages, forms and downloads, and reports events to the server.
   If the server moves to a new address, the extension finds it again: through dashboards the employee opens, the
   server's PC name, or `localhost`. It only follows a server that proves its identity with a signed challenge.
@@ -67,8 +65,7 @@ docker compose up -d --build
 - **Organisation learning.** Admins review reports, and the models can be retrained on the organisation's own
   confirmed cases.
 
-More detail: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and
-[docs/MODEL_ARCHITECTURE.md](docs/MODEL_ARCHITECTURE.md).
+More detail: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md).
 
 ## Tests
 

@@ -2,7 +2,6 @@
 Download AegisOne's trained model weights from the GitHub Release and put each file where the server expects it.
 
     python scripts/download_models.py            # current models (message EN, message Roman Urdu, URL, page)
-    python scripts/download_models.py --legacy   # also the older URL models v8 and v9
     python scripts/download_models.py --videos   # also the demo videos into presentation/
 
 The weights are too large for normal git (GitHub refuses files over 100 MB), so they are attached to the release
@@ -29,12 +28,6 @@ MODELS = {
                                     "93cc6202e509698f321d5de7a516fc0b1e104516081ffbe0688bc36d5eaf3832"),
     "urlnet_v10__page_p1.safetensors": ("AIML/url/page_p1/urlnet_v10.safetensors",
                                         "590ba199a4326b975a6b30d203a539a3dd0fff49639bf63eb453a95a5b4ef04f"),
-}
-LEGACY = {
-    "url_v9__legacy.safetensors": ("AIML/url/v9/model.safetensors",
-                                   "0a023af24c04bd406659949fdd2008a4f006891271c09c6f2165af578f297277"),
-    "url_v8__legacy.safetensors": ("AIML/url/v8/model.safetensors",
-                                   "ec53a19e9896d3df4e2f04999569912f622cb03710de2c877765ef6fe78117a4"),
 }
 VIDEOS = {
     "AegisOne.mp4": ("presentation/AegisOne.mp4", "af79754ab106f87f514ff716619b495520fdff8a35185dc30002e5f4907cb32b"),
@@ -77,12 +70,9 @@ def fetch(asset: str, rel: str, digest: str) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--legacy", action="store_true", help="also download the old URL models v8 and v9")
     ap.add_argument("--videos", action="store_true", help="also download the demo videos")
     a = ap.parse_args()
     todo = dict(MODELS)
-    if a.legacy:
-        todo.update(LEGACY)
     if a.videos:
         todo.update(VIDEOS)
     good = all([fetch(asset, rel, digest) for asset, (rel, digest) in todo.items()])

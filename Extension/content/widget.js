@@ -279,7 +279,7 @@ function _buildLocalXai(score, top_factors, threat_type) {
       "⚠️ Real-time model inference and threat scoring are currently unavailable"
     ];
     recommendations = [
-      "🔌 Ensure the AegisOne backend server (unified_server.py) is started",
+      "🔌 Ensure the AegisOne server is running",
       "Contact your organization's IT Security Administrator for assistance"
     ];
   } else if (score >= 80) {

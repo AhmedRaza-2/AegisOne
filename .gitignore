@@ -7,10 +7,6 @@ datasets/
 AIML/image_phishing_detection_model/dataset/
 
 *.zip
-!AIML/email/best_phishing_model.pt
-!AIML/url/best.pt
-!AIML/url/best_v3.pt
-!AIML/text_general/best_phishing_model_text.pt
 !AIML/image_phishing_detection_model/checkpoints_v2/best_model.pth
 # Models
 *.pt
@@ -35,10 +31,6 @@ api/database/aegisone.db
 *.pt
 *.pth
 *.ckpt
-!AIML/email/best_phishing_model.pt
-!AIML/url/best.pt
-!AIML/url/best_v3.pt
-!AIML/text_general/best_phishing_model_text.pt
 !AIML/image_phishing_detection_model/checkpoints_v2/best_model.pth
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -294,8 +286,6 @@ AIML/url/heads_refresh_candidate.pt
 
 # Model weights: too large for git (GitHub's 100 MB limit). They are attached to the GitHub release models-2026-11-30;
 # fetch them with `python scripts/download_models.py`. The Docker images also contain them.
-AIML/url/v8/*.safetensors
-AIML/url/v9/*.safetensors
 AIML/url/v10/*.safetensors
 AIML/url/page_p1/*.safetensors
 AIML/message/m1/*.safetensors
@@ -314,8 +304,7 @@ AFII2026_Participant_Guidebook_AeroHack.pdf
 
 # ── Kept out of the public repository ──
 # Training and evaluation datasets stay on the machines that use them; they are never published.
-AIML/datasets_synthetic/*
-!AIML/datasets_synthetic/README.md
+AIML/datasets_synthetic/
 *.jsonl
 # Pitch decks, demo-video tooling and other presentation material
 presentation/

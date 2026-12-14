@@ -29,7 +29,6 @@ torch
 torchvision
 six                     # imported by torchvision, which does not declare it
 transformers
-peft
 scikit-learn
 numpy
 opencv-python-headless

@@ -1,7 +1,6 @@
 """
 AegisOne API — Model Orchestrator
-Loads all 4 AI models at startup and provides async inference methods.
-Adapted from the working AIML/unified_server.py logic.
+Loads the AI models at startup and provides async inference methods.
 
 Performance optimizations:
 - All inference runs in thread pool via asyncio.to_thread() (non-blocking)
@@ -16,7 +15,6 @@ import sys
 import contextlib
 import io
 import string
-import zlib
 import asyncio
 import threading
 import logging
@@ -32,8 +30,6 @@ from urllib.parse import urlparse
 import re
 
 from api.config import (
-    EMAIL_MODEL_PY, EMAIL_MODEL_PT,
-    TEXT_MODEL_PY, TEXT_MODEL_PT,
     URL_MODEL_PY, URL_MODEL_PT, URL_MODEL_PT_FALLBACK,
     IMAGE_CONFIG_PY, IMAGE_MODEL_PT,
     ATTACHMENT_DIR, URL_CLASSES,
@@ -132,38 +128,6 @@ def load_all_models():
     logger.info("  Loading DistilBERT tokenizer...")
     TOKENIZER = DistilBertTokenizer.from_pretrained("distilbert-base-uncased")
 
-    # ── 1. EMAIL MODEL ──
-    if EMAIL_MODEL_PT.exists():
-        try:
-            mod = _load_module("aegis_email", str(EMAIL_MODEL_PY))
-            model = mod.PhishingDetector()
-            model.load_state_dict(torch.load(str(EMAIL_MODEL_PT), map_location=DEVICE, weights_only=True), strict=False)
-            model.to(DEVICE).eval()
-            if DEVICE == "cpu":
-                model = torch.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
-            MODELS["email"] = {"model": model, "extract_features": mod.extract_structured_features}
-            logger.info("  ✓ Email AI loaded")
-        except Exception as e:
-            logger.error(f"  ✗ Email AI failed: {e}")
-    else:
-        logger.warning(f"  ✗ Email weights not found: {EMAIL_MODEL_PT}")
-
-    # ── 2. TEXT MODEL ──
-    if TEXT_MODEL_PT.exists():
-        try:
-            mod = _load_module("aegis_text", str(TEXT_MODEL_PY))
-            model = mod.PhishingDetectorText()
-            model.load_state_dict(torch.load(str(TEXT_MODEL_PT), map_location=DEVICE, weights_only=True), strict=False)
-            model.to(DEVICE).eval()
-            if DEVICE == "cpu":
-                model = torch.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
-            MODELS["text"] = {"model": model, "extract_features": mod.extract_general_text_features}
-            logger.info("  ✓ Text AI loaded")
-        except Exception as e:
-            logger.error(f"  ✗ Text AI failed: {e}")
-    else:
-        logger.warning(f"  ✗ Text weights not found: {TEXT_MODEL_PT}")
-
     # ── 3. URL MODEL ──
     url_candidates = [URL_MODEL_PT]
     if URL_MODEL_PT_FALLBACK != URL_MODEL_PT:
@@ -254,9 +218,8 @@ def load_all_models():
     except Exception as e:
         logger.error(f"  ✗ Attachment Orchestrator failed: {e}")
 
-    # ── 5a. URL v8: gte-small fine-tuned on PhreshPhish (AIML/url/kaggle/train_url_v8.py). Replaces the v7 network's
-    # probability inside the same fusion when present; AEGIS_URL_ENGINE=v7 switches back.
-    # The newest installed transformer generation wins (v9 = v8 + long-tail web data); AEGIS_URL_MODEL_DIR overrides.
+    # ── 5a. URL transformer (v10, AIML/url/kaggle/v10). Replaces the v7 network's probability inside the same fusion
+    # when present; AEGIS_URL_ENGINE=v7 switches back, AEGIS_URL_MODEL_DIR points at another copy.
     _url_root = os.path.join(os.path.dirname(__file__), "..", "..", "AIML", "url")
     v8_dir = os.environ.get("AEGIS_URL_MODEL_DIR") or next(
         (os.path.join(_url_root, g) for g in ("v10", "v9", "v8") if os.path.exists(os.path.join(_url_root, g, "calibration.json"))),
@@ -308,14 +271,20 @@ def load_all_models():
     load_m1()
     load_m1_ru()
 
+    # E-mail and text are scored by the message model (M1) or, without it, by the v2 heads. The entries also
+    # carry the organisation's active adapter version (apply_adapter_weights).
+    for kind in ("email", "text"):
+        if M1 or kind in V2_HEADS:
+            MODELS[kind] = {}
+
     loaded = [k for k in MODELS if k != "attachment_orch"]
     logger.info("=" * 60)
     logger.info(f"   {len(loaded)}/4 AI models loaded on {DEVICE}" + (f" + v2 heads: {', '.join(V2_HEADS)}" if V2_HEADS else ""))
     logger.info("=" * 60)
 
 
-# v2 detectors: {"email": EmbedHead, "text": EmbedHead}. Used instead of the legacy networks when present;
-# AEGIS_EMAIL_ENGINE / AEGIS_TEXT_ENGINE = "legacy" switches back without a code change.
+# v2 detectors: {"email": EmbedHead, "text": EmbedHead}. They score e-mail and text when M1 is not installed
+# and can be retrained per organisation.
 V2_HEADS: dict = {}
 V2_DIR = {"email": os.path.join(os.path.dirname(__file__), "..", "..", "AIML", "email", "v2"),
           "text": os.path.join(os.path.dirname(__file__), "..", "..", "AIML", "text_general", "v2")}
@@ -811,26 +780,6 @@ def _heuristic_url_result(url: str) -> dict | None:
         return None
 
 
-def _get_attention_xai(model, tokens, attention_mask) -> list[str]:
-    """Extract top attended tokens from MultiHeadAttentionPool (email/text models)."""
-    try:
-        if not hasattr(model, "attention") or model.attention.attention_weights is None:
-            return []
-        attn_weights = model.attention.attention_weights
-        mean_attn = attn_weights[0].mean(dim=0).mean(dim=0)
-        scored = []
-        for idx, token in enumerate(tokens):
-            t = token.lower()
-            if (idx < len(mean_attn) and t not in _SPECIAL_TOKENS
-                    and not t.startswith("##") and len(t) > 2
-                    and not all(c in string.punctuation for c in t)):
-                scored.append((token, float(mean_attn[idx].item())))
-        scored.sort(key=lambda x: x[1], reverse=True)
-        return [t[0] for t in scored[:3] if t[1] > 0.001]
-    except Exception:
-        return []
-
-
 def _get_bert_attention_xai(model, tokens, attention_mask) -> list[str]:
     """Extract top attended tokens from DistilBERT self-attentions (URL model)."""
     try:
@@ -983,63 +932,11 @@ def _predict_email_v2(sender: str, subject: str, body: str) -> dict:
     }
 
 
-def _predict_email_sync(sender: str, subject: str, body: str, include_xai: bool = False) -> dict:
+def _predict_email_sync(sender: str, subject: str, body: str) -> dict:
     subject, body = normalize_message(subject), normalize_message(body)
     if M1 or "email" in V2_HEADS:
         return _predict_email_v2(sender, subject, body)
-    if "email" not in MODELS:
-        return {"error": "Email model not loaded", "model": "email"}
-    m = MODELS["email"]
-    text = f"[SUBJECT]: {subject} [BODY]: {body}"
-    enc = TOKENIZER(text, add_special_tokens=True, max_length=512,
-                    padding="max_length", truncation=True, return_tensors="pt").to(DEVICE)
-    feats = m["extract_features"](sender, subject, body).unsqueeze(0).to(DEVICE)
-    with torch.inference_mode():
-        logits = m["model"](enc["input_ids"], enc["attention_mask"], feats)
-        prob = torch.sigmoid(logits).item()
-
-    combined_lower = (body + " " + subject).lower()
-    scam_signals = _email_scam_signals(subject, body)
-
-    # Dynamic probability scaling based on neural inference + scam signals
-    if len(scam_signals) > 0:
-        base_boost = 0.52 + (len(scam_signals) * 0.12)
-        # zlib.crc32 instead of Python's built-in hash(): string hashing is randomized per
-        # process (PYTHONHASHSEED, for hash-flood protection) by design, so the same email
-        # text used to get a different "variance" - and therefore a different risk score -
-        # on every server restart. crc32 is deterministic, so the same email always scores
-        # the same way regardless of when the server last restarted.
-        variance = (zlib.crc32(combined_lower.encode("utf-8")) % 9) / 100.0  # Dynamic variance (0-8%)
-        prob = min(0.97, max(prob, base_boost + variance))
-    else:
-        # If no scam signals detected and raw model probability is in uncalibrated neutral band (0.40-0.60):
-        # Calibrate for standard benign notification/informational emails (2% - 18% risk)
-        if 0.40 <= prob <= 0.60:
-            prob = max(0.02, min(0.18, (prob - 0.40) * 0.8))
-
-    is_phish = prob >= 0.5
-    xai_words = []
-    if _should_extract_xai(include_xai):
-        tokens = TOKENIZER.convert_ids_to_tokens(enc["input_ids"][0])
-        xai_words = _get_attention_xai(m["model"], tokens, enc["attention_mask"][0])
-    if scam_signals:
-        xai_words.extend([s for s in scam_signals if s not in xai_words])
-
-    explanation = (f"AI flagged suspicious email indicators: {', '.join(xai_words)}"
-                   if xai_words else "AI identified suspicious context structure")
-    
-    active_version = m.get("active_version", "email_base_v1")
-    
-    return {
-        "prediction": "phishing" if is_phish else "legitimate",
-        "confidence": round(prob if is_phish else 1 - prob, 4),
-        "phishing_probability": round(prob, 4),
-        "model": "email",
-        "model_version": active_version,
-        "xai_words": xai_words,
-        "explanation": explanation,
-        "scam_signals": scam_signals,
-    }
+    return {"error": "Email model not loaded", "model": "email"}
 
 
 def apply_adapter_weights(model_type: str, adapter_path: str, version_tag: str) -> bool:
@@ -1151,43 +1048,11 @@ def _predict_text_v2(text: str) -> dict:
     }
 
 
-def _predict_text_sync(text: str, include_xai: bool = False) -> dict:
+def _predict_text_sync(text: str) -> dict:
     text = normalize_message(text)      # undo invisible characters, look-alike letters, leetspeak and defanged links (model input only)
     if M1 or "text" in V2_HEADS:
         return _predict_text_v2(text)
-    if "text" not in MODELS:
-        return {"error": "Text model not loaded", "model": "text"}
-
-    if FAST_SCAN_MODE:
-        fast = _heuristic_text_result(text)
-        if fast is not None:
-            return fast
-
-    m = MODELS["text"]
-    # Matches training (AIML/text_general/train_phishing_model_text.py max_len=128) - this used
-    # to truncate at 96, silently dropping roughly the last quarter of any longer message the
-    # model was never trained to expect being cut short.
-    enc = TOKENIZER(text, add_special_tokens=True, max_length=128,
-                    padding="max_length", truncation=True, return_tensors="pt").to(DEVICE)
-    feats = m["extract_features"](text).unsqueeze(0).to(DEVICE)
-    with torch.inference_mode():
-        logits = m["model"](enc["input_ids"], enc["attention_mask"], feats)
-        prob = torch.sigmoid(logits).item()
-    is_phish = prob >= 0.5
-    xai_words = []
-    if _should_extract_xai(include_xai):
-        tokens = TOKENIZER.convert_ids_to_tokens(enc["input_ids"][0])
-        xai_words = _get_attention_xai(m["model"], tokens, enc["attention_mask"][0])
-    explanation = (f"AI flagged suspicious keywords: {', '.join(xai_words)}"
-                   if xai_words else "AI identified suspicious patterns in content structure")
-    return {
-        "prediction": "phishing" if is_phish else "legitimate",
-        "confidence": round(prob if is_phish else 1 - prob, 4),
-        "phishing_probability": round(prob, 4),
-        "model": "text",
-        "xai_words": xai_words,
-        "explanation": explanation,
-    }
+    return {"error": "Text model not loaded", "model": "text"}
 
 
 def _url_engine() -> str:

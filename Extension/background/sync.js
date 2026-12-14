@@ -216,6 +216,9 @@ async function _registerOrHeartbeat(deviceId, register = false) {
     signal: AbortSignal.timeout(5000),
   });
 
+  // 401 / 403: the server answered but refused this session (signed out, password reset). That is not "offline";
+  // the popup shows the sign-in form instead.
+  if (res.status === 401 || res.status === 403) return;
   if (!res.ok) {
     throw new Error(`device ${register ? "register" : "heartbeat"} failed`);
   }

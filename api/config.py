@@ -18,10 +18,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # AI Model directories
 MODELS_DIR = PROJECT_ROOT / "AIML"
-EMAIL_MODEL_PY   = MODELS_DIR / "email" / "phishing_model_email.py"
-EMAIL_MODEL_PT   = MODELS_DIR / "email" / "best_phishing_model.pt"
-TEXT_MODEL_PY    = MODELS_DIR / "text_general" / "phishing_model_text.py"
-TEXT_MODEL_PT    = MODELS_DIR / "text_general" / "best_phishing_model_text.pt"
 URL_MODEL_PY     = MODELS_DIR / "url" / "phishing_model_url.py"
 URL_MODEL_PT     = Path(os.environ.get("AEGIS_URL_MODEL_CHECKPOINT", MODELS_DIR / "url" / "best_v7.pt"))
 URL_MODEL_PT_FALLBACK = MODELS_DIR / "url" / "best_v7.pt"

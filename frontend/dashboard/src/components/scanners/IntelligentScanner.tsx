@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_BASE } from "@/lib/api";
 
-// Product thresholds (docs/VIVA_MODELS.md): links WARN 35 / BLOCK 60, messages WARN 51 / BLOCK 76.
+// Product thresholds: links WARN 35 / BLOCK 60, messages WARN 51 / BLOCK 76.
 const BANDS: Record<string, [number, number]> = { URL: [0.35, 0.60], Text: [0.51, 0.76], Image: [0.35, 0.60], Document: [0.35, 0.60] };
 type Verdict = "safe" | "suspicious" | "dangerous";
 const VERDICT_STYLE: Record<Verdict, { label: string; box: string; icon: string; text: string }> = {

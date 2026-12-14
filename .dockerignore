@@ -40,8 +40,3 @@ AIML/eval
 AIML/url/kaggle
 AIML/url/heads_refresh_candidate.pt
 AIML/message/kaggle
-
-# Superseded URL generations (the server loads the newest installed one) and the M1 training bundle
-AIML/url/v8
-AIML/url/v9
-AIML/message/kaggle

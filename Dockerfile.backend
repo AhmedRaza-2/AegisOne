@@ -17,12 +17,12 @@ RUN pip install --no-cache-dir torch torchvision --index-url https://download.py
 RUN pip install --no-cache-dir --upgrade "setuptools>=84.1.0" "pip>=25.3"
 
 # Copy requirements file and install remaining dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir --extra-index-url https://pypi.org/simple -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install --no-cache-dir --extra-index-url https://pypi.org/simple -r requirements.txt -c constraints.txt
 
 # Bake every language backbone into the image. Without this the server downloaded them from the internet on
 # first start, which fails on an air-gapped company network. Models: the DistilBERT / BERT-mini backbones of
-# the e-mail, text and URL networks, the two sentence-embedding backbones of the v2 e-mail and text detectors,
+# the v7 URL network, the two sentence-embedding backbones of the v2 e-mail and text detectors,
 # and the small explanation model.
 ENV HF_HOME=/app/.hf
 # HF_HUB_DISABLE_XET: the hub's Xet token endpoint answers 404 for some older model repos and aborts the download.

@@ -100,7 +100,7 @@ def test_model_files_are_never_unpickled():
     import re
     root = pathlib.Path(__file__).resolve().parents[1]
     offenders = []
-    for p in list(root.rglob("*.py")) + [root.parent / "AIML" / "attachements" / "attachment_ai_bridge.py"]:
+    for p in list(root.rglob("*.py")) + [root.parent / "AIML" / "attachements" / "attachment_orchestrator.py"]:
         if "tests" in p.parts:
             continue
         for i, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
